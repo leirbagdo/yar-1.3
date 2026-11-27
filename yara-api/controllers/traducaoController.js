@@ -1,17 +1,14 @@
 /**
  * controllers/traducaoController.js
+ * (o service agora é assíncrono: consulta o MySQL)
  */
-
 const traducaoService = require('../services/traducaoService');
 
 const traducaoController = {
-    traduzir(req, res, next) {
+    async traduzir(req, res, next) {
         try {
-            const resultado = traducaoService.traduzir(req.body);
-            res.json({ success: true, ...resultado });
-        } catch (err) {
-            next(err);
-        }
+            res.json({ success: true, ...(await traducaoService.traduzir(req.body)) });
+        } catch (err) { next(err); }
     },
 };
 

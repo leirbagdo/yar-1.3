@@ -1,12 +1,15 @@
 {
   "name": "yara-api",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Portal Indígena do Maranhão — Back-end API",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
     "dev": "node --watch index.js",
-    "test": "jest --runInBand --forceExit"
+    "test": "jest --runInBand --forceExit",
+    "importar:dicionario": "node scripts/importarDicionario.js",
+    "migrar:usuarios": "node scripts/migrarUsuariosJson.js",
+    "admin": "node scripts/promoverAdmin.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

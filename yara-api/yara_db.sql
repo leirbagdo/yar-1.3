@@ -1,24 +1,29 @@
 -- ============================================================
---  YARÃ DATABASE — schema completo
---  SPRINT 01: adicionar tabelas etnias, acervo, depoimentos
---             e contribuicoes ao schema já existente.
+--  YARÃ — schema completo (estado atual, v1.3)
 --
---  ERRO ORIGINAL: o SQL original criava apenas `usuarios` e
---  `etnias` com `aldeias`. As tabelas `acervo`, `depoimentos`
---  e `contribuicoes` não existiam, quebrando o Sprint 03.
+--  Seguro para rodar mais de uma vez: usa CREATE ... IF NOT EXISTS
+--  e NUNCA apaga o banco (a versão anterior começava com
+--  DROP DATABASE; ela foi preservada em SQL/legado/).
+--
+--  Banco já existente (criado com a versão antiga)? Não rode este
+--  arquivo: aplique SQL/002_integridade_dados_up.sql.
+--  Para desfazer a 002: SQL/002_integridade_dados_down.sql.
+--
+--  Política de dados: NENHUM registro fictício é inserido aqui.
+--  Etnias entram só com nome/língua/tronco/região (classificação
+--  usada pelo site) e nivel_validacao = 'pendente'. População,
+--  território e descrição ficam NULL até existir fonte.
 -- ============================================================
 
-DROP DATABASE IF EXISTS yara_db;
-CREATE DATABASE yara_db
+SET NAMES utf8mb4;
+CREATE DATABASE IF NOT EXISTS yara_db
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
+SET NAMES utf8mb4;
 USE yara_db;
 
--- ============================================================
--- TABELA 1: usuarios
--- ============================================================
-CREATE TABLE usuarios (
+CREATE TABLE IF NOT EXISTS usuarios (
   id         INT           NOT NULL AUTO_INCREMENT,
   nome       VARCHAR(100)  NOT NULL,
   email      VARCHAR(100)  NOT NULL,
@@ -28,47 +33,44 @@ CREATE TABLE usuarios (
   PRIMARY KEY (id),
   UNIQUE KEY uq_email (email)
 );
+-- Nenhum usuário padrão: crie o primeiro admin com
+--   node scripts/promoverAdmin.js email@exemplo.com   (após o cadastro)
 
--- Usuário admin de teste (senha: admin123)
-INSERT INTO usuarios (nome, email, senha_hash, role) VALUES
-  ('Admin Yarã', 'admin@yara.im',
-   '$2b$10$KIX6JpK8V2hH2Qz5v3yFfOWtYPT2X4aKq8hLZkR9nU7vDsMbJeCa', 'admin'),
-  ('Usuário Teste', 'teste@yara.im',
-   '$2b$10$KIX6JpK8V2hH2Qz5v3yFfOWtYPT2X4aKq8hLZkR9nU7vDsMbJeCa', 'user');
-
--- ============================================================
--- TABELA 2: etnias
--- ============================================================
-CREATE TABLE etnias (
+CREATE TABLE IF NOT EXISTS etnias (
   id                   INT          NOT NULL AUTO_INCREMENT,
+  slug                 VARCHAR(60)  NOT NULL,
   nome                 VARCHAR(100) NOT NULL,
-  lingua               VARCHAR(100) NOT NULL,
-  tronco_linguistico   ENUM('Tupi','Jê','Isolada') NOT NULL,
+  lingua               VARCHAR(100) DEFAULT NULL,
+  tronco_linguistico   ENUM('Tupi','Jê','Isolada','Não documentado') NOT NULL DEFAULT 'Não documentado',
   populacao_estimada   INT          DEFAULT NULL,
+  populacao_fonte      VARCHAR(500) DEFAULT NULL COMMENT 'Sem fonte, a população NÃO é exibida',
+  populacao_ano        SMALLINT     DEFAULT NULL,
   territorio           VARCHAR(150) DEFAULT NULL,
   descricao            TEXT         DEFAULT NULL,
   foto_url             VARCHAR(255) DEFAULT NULL,
   regiao               ENUM('norte','oeste','centro','leste','sul') DEFAULT 'centro',
+  nivel_validacao      ENUM('validado','hipotese','pendente','nao_documentado') NOT NULL DEFAULT 'pendente',
   created_at           TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (id)
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_etnias_slug (slug),
+  UNIQUE KEY uq_etnias_nome (nome)
 );
 
-INSERT INTO etnias (nome, lingua, tronco_linguistico, populacao_estimada, territorio, descricao, regiao) VALUES
-  ('Guajajara',         'Tenetehara', 'Tupi', 20000, 'TI Arariboia, TI Caru',         'Um dos maiores povos indígenas do Maranhão, conhecidos pela resistência ao desmatamento.', 'centro'),
-  ("Ka'apor",           "Ka'apor",    'Tupi',  1300, 'TI Alto Turiaçu',                'Povo guerreiro do norte do Maranhão, guardiões da floresta amazônica.', 'norte'),
-  ('Awá-Guajá',         'Awá',        'Tupi',   600, 'TI Awá, TI Arariboia',           'Um dos povos mais ameaçados do mundo, alguns grupos ainda em isolamento voluntário.', 'oeste'),
-  ('Canela Apãniekrã',  'Canela',     'Jê',    2500, 'TI Kanela',                      'Povo do cerrado maranhense, famosos pelo Ritual da Corrida de Tora.', 'sul'),
-  ('Canela Ramkokamekrã','Canela',    'Jê',    1800, 'TI Porquinhos',                  'Guardiões do cerrado e das tradições orais Jê do Maranhão.', 'sul'),
-  ('Gavião',            'Pukobiê',    'Jê',     900, 'TI Governador',                  'Povo Jê do leste maranhense, resistentes à colonização desde o século XVIII.', 'leste'),
-  ('Krikati',           'Krikati',    'Jê',     700, 'TI Krikati',                     'Povo Jê do centro-oeste do Maranhão, com forte tradição de pintura corporal.', 'centro'),
-  ('Kreye',             'Kreye',      'Jê',     200, 'TI Aldeias Altas',               'Pequena etnia com língua própria, em risco de extinção linguística.', 'centro'),
-  ('Krenyê',            'Krenyê',     'Jê',     150, 'TI Krenyê',                      'Um dos menores grupos indígenas do Maranhão, com esforços ativos de revitalização.', 'leste'),
-  ('Timbira',           'Timbira',    'Jê',    3000, 'TI Geralda-Toco Preto',          'Conjunto de povos Jê do cerrado, conhecidos pelas longas corridas cerimoniais.', 'sul');
+INSERT IGNORE INTO etnias (slug, nome, lingua, tronco_linguistico, regiao) VALUES
+  ('guajajara',  'Guajajara',            'Tenetehara', 'Tupi', 'oeste'),
+  ('kaapor',     'Ka''apor',             'Ka''apor',   'Tupi', 'norte'),
+  ('awa-guaja',  'Awá-Guajá',            'Awá',        'Tupi', 'norte'),
+  ('canela-apa', 'Canela Apãniekrã',     'Canela',     'Jê',   'centro'),
+  ('canela-ram', 'Canela Ramkokamekrã',  'Canela',     'Jê',   'centro'),
+  ('gaviao',     'Gavião',               'Pukobiê',    'Jê',   'oeste'),
+  ('krikati',    'Krikati',              'Krikati',    'Jê',   'oeste'),
+  ('kreye',      'Kreye',                'Kreye',      'Jê',   'sul'),
+  ('krenye',     'Krenyê',               'Krenyê',     'Jê',   'sul'),
+  ('timbira',    'Timbira',              'Timbira',    'Jê',   'centro');
+INSERT IGNORE INTO etnias (slug, nome, lingua, tronco_linguistico, regiao, nivel_validacao) VALUES
+  ('gamela',     'Gamela',               NULL, 'Não documentado', 'leste', 'nao_documentado');
 
--- ============================================================
--- TABELA 3: aldeias
--- ============================================================
-CREATE TABLE aldeias (
+CREATE TABLE IF NOT EXISTS aldeias (
   id         INT            NOT NULL AUTO_INCREMENT,
   etnia_id   INT            NOT NULL,
   nome       VARCHAR(100)   NOT NULL,
@@ -79,20 +81,7 @@ CREATE TABLE aldeias (
   FOREIGN KEY (etnia_id) REFERENCES etnias(id) ON DELETE CASCADE
 );
 
--- ============================================================
--- TABELA 4: acervo (REFATORADA — Biblioteca Digital, Parte 2)
--- ERRO ORIGINAL: tabela não existia — biblioteca.html era estática.
---
--- DECISÃO DE ARQUITETURA: o desenho anterior amarrava cada item a uma
--- única etnia via FK (`etnia_id`) e guardava um link externo (`url`).
--- O novo requisito pede campos de texto livre (`idioma`, `povo`,
--- `categoria`, `autor`) e upload real de arquivo (`arquivo`, `tipo`,
--- `tamanho`), além de rastrear quem fez o upload (`usuario_id`).
--- A FK para `etnias` foi substituída por um FK para `usuarios`
--- (autor do upload), mantendo a integridade referencial onde ela
--- faz sentido no novo modelo.
--- ============================================================
-CREATE TABLE acervo (
+CREATE TABLE IF NOT EXISTS acervo (
   id          INT           NOT NULL AUTO_INCREMENT,
   titulo      VARCHAR(200)  NOT NULL,
   descricao   TEXT          DEFAULT NULL,
@@ -109,16 +98,28 @@ CREATE TABLE acervo (
   FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL
 );
 
-INSERT INTO acervo (titulo, descricao, idioma, povo, categoria, autor, tipo) VALUES
-  ('Gramática da Língua Tenetehara', 'Estudo linguístico da língua Guajajara publicado pela FUNAI.', 'Tenetehara', 'Guajajara', 'Linguística', 'FUNAI', 'documento'),
-  ('Cânticos Rituais Canela', 'Gravação de cânticos do Ritual da Corrida de Tora (Canela Apãniekrã).', 'Canela', 'Canela Apãniekrã', 'Ritual', 'Aldeia Escalvado', 'audio'),
-  ('Mapa das Terras Indígenas do Maranhão', 'Documento oficial FUNAI com delimitações de TIs no estado.', 'Português', NULL, 'Documento oficial', 'FUNAI', 'documento');
+-- Dicionário documentado: única fonte do Tradutor e do Agente.
+CREATE TABLE IF NOT EXISTS palavras (
+  id                 INT           NOT NULL AUTO_INCREMENT,
+  termo              VARCHAR(120)  NOT NULL COMMENT 'Palavra original, normalizada em minúsculas',
+  lingua_origem      VARCHAR(20)   NOT NULL COMMENT 'pt, guajajara, ...',
+  lingua_destino     VARCHAR(20)   NOT NULL,
+  traducao           VARCHAR(120)  NOT NULL,
+  povo               VARCHAR(100)  DEFAULT NULL,
+  variante           VARCHAR(60)   NOT NULL DEFAULT '' COMMENT 'Variante linguística/dialetal',
+  fonte              VARCHAR(500)  DEFAULT NULL COMMENT 'Fonte bibliográfica; NULL = sem fonte registrada',
+  contexto           VARCHAR(500)  DEFAULT NULL,
+  observacoes        TEXT          DEFAULT NULL,
+  validacao          ENUM('validado','hipotese','pendente','nao_documentado') NOT NULL DEFAULT 'pendente',
+  registrado_por     INT           DEFAULT NULL,
+  created_at         TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_palavra (termo, lingua_origem, lingua_destino, traducao, variante),
+  KEY idx_busca (lingua_origem, lingua_destino, termo),
+  FOREIGN KEY (registrado_por) REFERENCES usuarios(id) ON DELETE SET NULL
+);
 
--- ============================================================
--- TABELA 5: depoimentos (NOVO — Sprint 01/03)
--- ERRO ORIGINAL: tabela não existia — nossa-voz.html sem backend.
--- ============================================================
-CREATE TABLE depoimentos (
+CREATE TABLE IF NOT EXISTS depoimentos (
   id         INT           NOT NULL AUTO_INCREMENT,
   autor      VARCHAR(100)  NOT NULL,
   etnia      VARCHAR(100)  DEFAULT NULL,
@@ -128,42 +129,41 @@ CREATE TABLE depoimentos (
   PRIMARY KEY (id)
 );
 
-INSERT INTO depoimentos (autor, etnia, texto, status) VALUES
-  ('Maria Guajajara', 'Guajajara', 'Nossa língua é a memória viva do nosso povo. Cada palavra carrega séculos de história.', 'aprovado'),
-  ('João Krikati',    'Krikati',   'A pintura corporal não é apenas arte — é identidade, é pertencimento, é resistência.', 'aprovado');
-
--- ============================================================
--- TABELA 6: contribuicoes (NOVO — Sprint 01/03)
--- ERRO ORIGINAL: tabela não existia — contribuir.html sem backend.
--- ============================================================
-CREATE TABLE contribuicoes (
-  id          INT           NOT NULL AUTO_INCREMENT,
-  nome        VARCHAR(100)  NOT NULL,
-  email       VARCHAR(100)  DEFAULT NULL,
-  tipo        ENUM('documento','foto','audio','video','relato','outro') NOT NULL DEFAULT 'outro',
-  descricao   TEXT          NOT NULL,
-  status      ENUM('recebido','em_analise','aceito','recusado') NOT NULL DEFAULT 'recebido',
-  created_at  TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+CREATE TABLE IF NOT EXISTS contribuicoes (
+  id                 INT           NOT NULL AUTO_INCREMENT,
+  nome               VARCHAR(100)  NOT NULL,
+  email              VARCHAR(100)  DEFAULT NULL,
+  tipo               ENUM('documento','foto','audio','video','relato','traducao','outro') NOT NULL DEFAULT 'outro',
+  etnia              VARCHAR(100)  DEFAULT NULL,
+  palavra_portugues  VARCHAR(120)  DEFAULT NULL,
+  traducao_sugerida  VARCHAR(120)  DEFAULT NULL,
+  descricao          TEXT          NOT NULL,
+  status             ENUM('recebido','em_analise','aceito','recusado') NOT NULL DEFAULT 'recebido',
+  created_at         TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id)
 );
 
--- ============================================================
--- TABELA 7: eventos_timeline (NOVO — para Sprint 03)
--- ============================================================
-CREATE TABLE eventos_timeline (
-  id        INT          NOT NULL AUTO_INCREMENT,
-  ano       INT          NOT NULL,
-  titulo    VARCHAR(200) NOT NULL,
-  descricao TEXT         DEFAULT NULL,
-  etnia_id  INT          DEFAULT NULL,
+CREATE TABLE IF NOT EXISTS eventos_timeline (
+  id               INT          NOT NULL AUTO_INCREMENT,
+  ano              INT          NOT NULL,
+  titulo           VARCHAR(200) NOT NULL,
+  descricao        TEXT         DEFAULT NULL,
+  etnia_id         INT          DEFAULT NULL,
+  fonte            VARCHAR(500) DEFAULT NULL,
+  nivel_validacao  ENUM('validado','hipotese','pendente','nao_documentado') NOT NULL DEFAULT 'pendente',
   PRIMARY KEY (id),
   FOREIGN KEY (etnia_id) REFERENCES etnias(id) ON DELETE SET NULL
 );
 
-INSERT INTO eventos_timeline (ano, titulo, descricao, etnia_id) VALUES
-  (1500, 'Chegada dos Portugueses', 'Primeiros contatos entre colonizadores e povos do litoral maranhense.', NULL),
-  (1612, 'Fundação de São Luís',    'Fundação da capital, impactando territórios de povos Tupi da costa.', NULL),
-  (1755, 'Marquês de Pombal',       'Legislação pombalina proibiu línguas indígenas e acelerou processos de aculturação.', NULL),
-  (1910, 'Criação do SPI',          'Serviço de Proteção aos Índios — primeiro órgão federal indigenista.', NULL),
-  (1988, 'Constituição Federal',    'Art. 231 garante direitos originários sobre terras e organização social indígena.', NULL),
-  (2023, 'Marco Temporal',          'STF derruba tese do marco temporal, protegendo TIs com posse imemorial.', NULL);
+-- Eventos de marco histórico amplamente conhecidos. Entram como
+-- 'pendente' (sem fonte registrada) até a equipe revisar.
+-- Ficou de fora o evento "1500 — primeiros contatos com o litoral
+-- maranhense": a chegada de 1500 foi na Bahia; o texto original
+-- (preservado em SQL/legado) precisa de revisão com fonte.
+INSERT INTO eventos_timeline (ano, titulo, descricao)
+SELECT * FROM (
+  SELECT 1612 AS ano, 'Fundação de São Luís' AS titulo, 'Fundação de São Luís pelos franceses e início de conflitos territoriais na região.' AS descricao
+  UNION ALL SELECT 1910, 'Criação do SPI', 'Serviço de Proteção aos Índios — primeiro órgão federal indigenista.'
+  UNION ALL SELECT 1988, 'Constituição Federal', 'Art. 231 reconhece direitos originários sobre terras e a organização social indígena.'
+) novos
+WHERE NOT EXISTS (SELECT 1 FROM eventos_timeline);

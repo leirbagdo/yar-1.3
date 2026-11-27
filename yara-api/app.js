@@ -1,16 +1,7 @@
 /**
- * app.js
- *
- * Monta o app Express: middlewares globais, arquivos estáticos de
- * upload, rotas e o handler de erro (sempre por último).
- *
- * Extraído de index.js para que os testes (index.test.js) possam
- * importar o app sem precisar chamar app.listen() — correção de um
- * problema real: antes o app.listen() rodava incondicionalmente ao
- * importar o módulo, e o app nunca era exportado, então os testes
- * automatizados descritos em index.test.js não tinham como funcionar.
+ * app.js — monta o Express (middlewares, estáticos, rotas, erros).
+ * Separado de index.js para os testes importarem o app sem app.listen().
  */
-
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
@@ -18,30 +9,35 @@ const path = require('path');
 const env = require('./config/env');
 const routes = require('./routes');
 const { errorHandler, notFoundHandler } = require('./middlewares/errorHandler');
+const { erroHttp } = require('./utils/erros');
 
 const app = express();
 
-// ─── CORS restrito à whitelist do front-end ───────────────────
+app.disable('x-powered-by');
+
+// Cabeçalhos de segurança básicos (sem dependência extra)
+app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    next();
+});
+
 app.use(cors({
     origin: (origin, callback) => {
-        // Permite chamadas sem origin (Postman, curl) apenas em dev
-        if (!origin || env.ALLOWED_ORIGINS.includes(origin)) {
-            return callback(null, true);
-        }
-        return callback(new Error(`CORS: origem não permitida — ${origin}`));
+        if (!origin || env.ALLOWED_ORIGINS.includes(origin)) return callback(null, true);
+        return callback(erroHttp(403, 'Origem não permitida pelo CORS'));
     },
     credentials: true,
 }));
 
-app.use(express.json());
+app.use(express.json({ limit: '100kb' }));
 
-// ─── Arquivos enviados pelo acervo ficam publicamente acessíveis ──
+// Uploads públicos. Só tipos não executáveis são aceitos (sem HTML/SVG/JS) e o
+// `nosniff` global impede o navegador de "adivinhar" outro tipo.
 app.use('/uploads', express.static(path.join(__dirname, env.UPLOAD_DIR)));
 
-// ─── Rotas da API ──────────────────────────────────────────────
 app.use('/', routes);
 
-// ─── 404 e erros (sempre por último) ──────────────────────────
 app.use(notFoundHandler);
 app.use(errorHandler);
 

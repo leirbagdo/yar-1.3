@@ -15,3 +15,10 @@ histórico, mas **não devem mais ser executados** — use
 `yara-api/yara_db.sql` para criar o banco do zero, ou
 `SQL/001_refatora_tabela_acervo.sql` para migrar um banco `yara_db`
 já existente para o novo formato da tabela `acervo`.
+
+## Adicionado na v1.3
+
+- `yara_db_original_v2.sql` — schema anterior, que começava com
+  `DROP DATABASE`, mantido só como registro. Contém os seeds
+  originais (descrições, populações e depoimentos de exemplo) que
+  foram retirados do schema novo por não terem fonte.

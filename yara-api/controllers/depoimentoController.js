@@ -14,6 +14,14 @@ const depoimentoController = {
         }
     },
 
+    async listarPendentes(req, res, next) {
+        try {
+            res.json({ success: true, data: await depoimentoService.listarPendentes() });
+        } catch (err) {
+            next(err);
+        }
+    },
+
     async criar(req, res, next) {
         try {
             await depoimentoService.criar(req.body);
