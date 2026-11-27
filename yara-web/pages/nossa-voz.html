@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nossa Voz - Yarã</title>
+    <link rel="stylesheet" href="../assets/css/modern.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="pattern-bg"></div>
+    <nav class="nav-modern glass">
+        <div class="logo-area">
+            <img src="../img/yara94.png" alt="Logo Yarã">
+            <span class="brand-text">YARÃ</span>
+        </div>
+        <div class="nav-links">
+            <a href="../index.html">Home</a>
+            <a href="nossa-voz.html" class="active">Nossa Voz</a>
+            <a href="biblioteca.html">Biblioteca</a>
+            <a href="timeline.html">História</a>
+            <a href="contribuir.html">Dados</a>
+            <a href="tradutor.html"> Tradutor</a>
+            <a href="agente.html">Agente IA</a>
+            <a href="sobreNos.html">Sobre Nós</a>
+        </div>
+        <div class="auth-btns" id="authContainer">
+            <a href="login.html" class="btn-modern btn-ghost">Entrar</a>
+        </div>
+    </nav>
+
+    <main class="voice-page fade-in">
+        <div class="voice-intro">
+            <h1 class="page-title-lg">Nossa Voz, Nossa Memória</h1>
+            <p>Mais do que palavras traduzidas, preservamos os sentimentos e as visões de mundo de quem vive e protege a ancestralidade no Maranhão.</p>
+        </div>
+
+        <section class="glass quote-card voice-form" aria-labelledby="tituloEnvio">
+            <h2 id="tituloEnvio" class="u-text-accent u-mb-20">Compartilhe sua voz</h2>
+            <form id="formDepoimento" novalidate>
+                <div class="form-group">
+                    <label for="depAutor">Seu nome</label>
+                    <input type="text" id="depAutor" class="form-control" maxlength="100" required autocomplete="name">
+                </div>
+                <div class="form-group">
+                    <label for="depEtnia">Povo / comunidade (opcional)</label>
+                    <input type="text" id="depEtnia" class="form-control" maxlength="100" placeholder="Ex.: Guajajara">
+                </div>
+                <div class="form-group">
+                    <label for="depTexto">Sua história, memória ou mensagem</label>
+                    <textarea id="depTexto" class="form-control" rows="5" maxlength="2000" required placeholder="Escreva aqui..."></textarea>
+                </div>
+                <button type="submit" class="btn-modern btn-primary" id="btnEnviarDep">Enviar para moderação</button>
+                <p id="statusDep" class="form-status" role="status" aria-live="polite"></p>
+            </form>
+            <p class="u-text-muted form-note">Todo relato passa por moderação antes de aparecer aqui.</p>
+        </section>
+
+        <section id="painelModeracao" class="u-hidden" aria-labelledby="tituloMod">
+            <h2 id="tituloMod" class="u-text-accent u-mb-20">Moderação (administrador)</h2>
+            <div id="listaPendentes"></div>
+        </section>
+
+        <section aria-labelledby="tituloFeed">
+            <h2 id="tituloFeed" class="u-text-accent u-mb-20">Relatos publicados</h2>
+            <div id="feedRelatos" aria-live="polite"><p class="u-text-muted">Carregando...</p></div>
+        </section>
+
+        <div class="u-text-center voice-cta">
+            <p class="u-text-muted">Quer contribuir com palavras, documentos ou fotos?</p>
+            <a href="contribuir.html" class="btn-modern btn-primary">Ir para Contribuições</a>
+        </div>
+    </main>
+
+    <footer class="modern-footer">
+        <p>&copy; 2026 Projeto Yarã. Feito por pessoas, para pessoas.</p>
+    </footer>
+
+    <script src="../assets/js/config.js"></script>
+    <script src="../assets/js/utils.js"></script>
+    <script src="../assets/js/auth.js"></script>
+    <script src="../assets/js/nossa-voz.js"></script>
+</body>
+</html>

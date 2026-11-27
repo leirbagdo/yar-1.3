@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contribuição e Dados - Yarã</title>
+    <link rel="stylesheet" href="../assets/css/modern.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav class="nav-modern glass">
+        <div class="logo-area">
+            <img src="../img/yara94.png" alt="Logo Yarã">
+            <span class="brand-text">YARÃ</span>
+        </div>
+        <div class="nav-links">
+            <a href="../index.html">Home</a>
+            <a href="nossa-voz.html">Nossa Voz</a>
+            <a href="biblioteca.html">Biblioteca</a>
+            <a href="timeline.html">História</a>
+            <a href="contribuir.html" class="active">Dados</a>
+            <a href="tradutor.html"> Tradutor</a>
+            <a href="agente.html">Agente IA</a>
+            <a href="sobreNos.html">Sobre Nós</a>
+        </div>
+    </nav>
+
+    <main class="stats-page">
+        <div class="u-text-center u-mb-60">
+            <h1 class="page-title-lg">Vitalidade & Dados</h1>
+            <p class="u-text-muted">Métricas de preservação e portal de colaboração da comunidade.</p>
+        </div>
+
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card glass card-hover-effect">
+                <span class="stat-value" data-stat="etnias">—</span>
+                <span class="stat-label">Etnias Mapeadas</span>
+            </div>
+            <div class="stat-card glass card-hover-effect">
+                <span class="stat-value" data-stat="palavras">—</span>
+                <span class="stat-label">Palavras no Dicionário</span>
+            </div>
+            <div class="stat-card glass card-hover-effect">
+                <span class="stat-value" data-stat="palavras_validadas">—</span>
+                <span class="stat-label">Palavras Validadas</span>
+            </div>
+            <div class="stat-card glass card-hover-effect">
+                <span class="stat-value" data-stat="acervo">—</span>
+                <span class="stat-label">Itens no Acervo</span>
+            </div>
+        </div>
+        <p class="u-text-muted u-text-center stats-note">Números reais, calculados a partir do banco de dados do Yarã.</p>
+
+        <div class="contribution-section">
+            <div class="glass contribution-panel">
+                <h2 class="u-text-accent u-mb-20">Contribua com o Yarã</h2>
+                <p class="u-text-muted u-mb-30">Sugira uma tradução, envie um relato ou indique um material. Toda contribuição passa por revisão humana antes de entrar no sistema.</p>
+                <form id="formContribuicao" novalidate>
+                    <div class="form-group">
+                        <label for="cTipo">O que você quer enviar?</label>
+                        <select id="cTipo" class="form-control">
+                            <option value="traducao">Sugestão de tradução</option>
+                            <option value="relato">Relato</option>
+                            <option value="documento">Documento</option>
+                            <option value="foto">Foto</option>
+                            <option value="audio">Áudio</option>
+                            <option value="video">Vídeo</option>
+                            <option value="outro">Outro</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="cNome">Seu nome</label>
+                        <input type="text" id="cNome" class="form-control" maxlength="100" required autocomplete="name">
+                    </div>
+                    <div class="form-group">
+                        <label for="cEmail">E-mail (opcional)</label>
+                        <input type="email" id="cEmail" class="form-control" maxlength="100" autocomplete="email">
+                    </div>
+                    <div id="camposTraducao">
+                        <div class="form-group">
+                            <label for="cEtnia">Sua etnia / comunidade</label>
+                            <input type="text" id="cEtnia" class="form-control" maxlength="100" placeholder="Ex: Guajajara de Arariboia">
+                        </div>
+                        <div class="form-group">
+                            <label for="cPalavra">Palavra em português</label>
+                            <input type="text" id="cPalavra" class="form-control" maxlength="120">
+                        </div>
+                        <div class="form-group">
+                            <label for="cTraducao">Tradução sugerida</label>
+                            <input type="text" id="cTraducao" class="form-control" maxlength="120">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="cDescricao" id="rotuloDescricao">Observações (variante, contexto de uso, fonte)</label>
+                        <textarea id="cDescricao" class="form-control" rows="4" maxlength="5000"></textarea>
+                    </div>
+                    <button type="submit" class="btn-modern btn-primary u-w-100" id="btnContribuir">Enviar contribuição</button>
+                    <p id="statusContrib" class="form-status" role="status" aria-live="polite"></p>
+                </form>
+            </div>
+
+            <div class="glass contribution-panel">
+                <h2 class="u-text-accent u-mb-20">Como tratamos os dados</h2>
+                <p class="u-text-muted">Cada palavra do dicionário tem um nível de validação:</p>
+                <ul class="validacao-lista">
+                    <li><span class="badge-validacao" data-nivel="validado">Validado</span> confirmado com fonte.</li>
+                    <li><span class="badge-validacao" data-nivel="hipotese">Hipótese</span> proposta linguística ainda em discussão.</li>
+                    <li><span class="badge-validacao" data-nivel="pendente">Pendente de confirmação</span> registrado, aguardando revisão.</li>
+                    <li><span class="badge-validacao" data-nivel="nao_documentado">Não documentado</span> sem registro; o Yarã não preenche lacunas.</li>
+                </ul>
+                <p class="chart-footnote">Dados quantitativos de falantes e populações só são exibidos quando há fonte registrada.</p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="modern-footer">
+        <p>&copy; 2026 Projeto Yarã. Juntos preservando a voz do Maranhão.</p>
+    </footer>
+
+    <script src="../assets/js/config.js"></script>
+    <script src="../assets/js/utils.js"></script>
+    <script src="../assets/js/contribuir.js"></script>
+</body>
+</html>
