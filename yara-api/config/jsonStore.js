@@ -80,9 +80,13 @@ function createStore(sdk, prefix = 'yara/v1') {
 let store;
 async function configuredStore() {
     if (!store) {
-        const sdk = require('./diskStore').configuredDisk();
+        const mode = process.env.YARA_STORAGE || 'disk';
+        if (!['disk','postgres'].includes(mode)) throw unavailable('Modo de armazenamento inválido.');
         const prefix = process.env.YARA_JSON_PREFIX;
         if (!prefix) throw unavailable('Prefixo do armazenamento não configurado.');
+        const sdk = mode === 'postgres'
+            ? require('./postgresStore').createPostgresStore(require('./postgresStore').configuredPool(), prefix)
+            : require('./diskStore').configuredDisk();
         store = createStore(sdk, prefix);
     }
     return store;
