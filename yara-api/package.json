@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node index.js",
     "dev": "node --watch index.js",
-    "test": "jest --runInBand --forceExit",
+    "test": "node node_modules/jest/bin/jest.js --runInBand --forceExit",
     "admin": "node scripts/promoverAdmin.js",
     "init:json": "node scripts/initJson.js",
     "test:store": "node --test tests/jsonStore.node.cjs",
