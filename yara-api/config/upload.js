@@ -13,7 +13,9 @@ const env = require('./env');
 const { erroHttp } = require('../utils/erros');
 
 const UPLOAD_PATH = path.join(__dirname, '..', env.UPLOAD_DIR);
-if (!fs.existsSync(UPLOAD_PATH)) fs.mkdirSync(UPLOAD_PATH, { recursive: true });
+// Vercel Functions have no persistent writable project directory.
+const UPLOADS_PERSISTENTES = process.env.VERCEL !== '1';
+if (UPLOADS_PERSISTENTES && !fs.existsSync(UPLOAD_PATH)) fs.mkdirSync(UPLOAD_PATH, { recursive: true });
 
 // mimetype aceito -> função que confere os bytes iniciais do arquivo
 const ascii = (buf, ini, txt) => buf.subarray(ini, ini + txt.length).toString('latin1') === txt;
@@ -74,4 +76,4 @@ function validarAssinatura(req, res, next) {
     return next();
 }
 
-module.exports = { upload, validarAssinatura, UPLOAD_PATH };
+module.exports = { upload, validarAssinatura, UPLOAD_PATH, UPLOADS_PERSISTENTES };
