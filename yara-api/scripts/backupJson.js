@@ -6,7 +6,7 @@ async function main(){
  const source=process.env.YARA_JSON_PREFIX;
  const target=process.argv[2];
  if(!source||!target||source===target||target.startsWith(source+'/')||source.startsWith(target+'/')||!target.startsWith('backup/'))throw new Error('Informe um prefixo distinto e novo: backup/<identificador>');
- const sdk=await import('@vercel/blob');
+ const sdk=require('../config/diskStore').configuredDisk();
  const from=await configuredStore();
  // Snapshots are individually consistent. Pause writes for a coordinated backup.
  for(const collection of collections){
