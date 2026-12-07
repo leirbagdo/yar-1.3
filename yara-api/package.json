@@ -9,7 +9,7 @@
     "test": "node node_modules/jest/bin/jest.js --runInBand --forceExit",
     "admin": "node scripts/promoverAdmin.js",
     "init:json": "node scripts/initJson.js",
-    "test:store": "node --test tests/jsonStore.node.cjs",
+    "test:store": "node --test tests/*.node.cjs",
     "backup:json": "node scripts/backupJson.js"
   },
   "dependencies": {
@@ -19,8 +19,7 @@
     "express": "^4.22.1",
     "express-rate-limit": "^7.3.1",
     "jsonwebtoken": "^9.0.3",
-    "multer": "^1.4.5-lts.1",
-    "@vercel/blob": "2.6.1"
+    "multer": "^1.4.5-lts.1"
   },
   "devDependencies": {
     "jest": "^29.7.0",
