@@ -8,7 +8,7 @@ const path = require('path');
 
 const env = require('./config/env');
 const routes = require('./routes');
-const pool = require('./config/db');
+const store = require('./config/jsonStore');
 const { errorHandler, notFoundHandler } = require('./middlewares/errorHandler');
 const { erroHttp } = require('./utils/erros');
 
@@ -41,10 +41,10 @@ app.use('/uploads', express.static(path.join(__dirname, env.UPLOAD_DIR)));
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 app.get('/ready', async (req, res) => {
     try {
-        await pool.execute('SELECT 1');
-        return res.json({ status: 'ready', database: 'connected' });
+        await Promise.all(['usuarios','etnias','palavras','acervo','eventos_timeline','depoimentos','contribuicoes','frases','aldeias'].map(c => store.records(c)));
+        return res.json({ status: 'ready', storage: 'connected' });
     } catch {
-        return res.status(503).json({ status: 'unavailable', database: 'unavailable' });
+        return res.status(503).json({ status: 'unavailable', storage: 'unavailable' });
     }
 });
 
