@@ -10,7 +10,8 @@
     "admin": "node scripts/promoverAdmin.js",
     "init:json": "node scripts/initJson.js",
     "test:store": "node --test tests/*.node.cjs",
-    "backup:json": "node scripts/backupJson.js"
+    "backup:json": "node scripts/backupJson.js",
+    "import:supabase": "node scripts/importSupabase.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -19,7 +20,8 @@
     "express": "^4.22.1",
     "express-rate-limit": "^7.3.1",
     "jsonwebtoken": "^9.0.3",
-    "multer": "^1.4.5-lts.1"
+    "multer": "^1.4.5-lts.1",
+    "pg": "8.23.1"
   },
   "devDependencies": {
     "jest": "^29.7.0",
