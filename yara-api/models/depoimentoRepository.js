@@ -1,35 +1,8 @@
-/**
- * models/depoimentoRepository.js
- */
-const pool = require('../config/db');
-
-const depoimentoRepository = {
-    async findAprovados() {
-        const [rows] = await pool.execute(
-            "SELECT id, autor, etnia, texto, created_at FROM depoimentos WHERE status = 'aprovado' ORDER BY created_at DESC"
-        );
-        return rows;
-    },
-
-    async findPendentes() {
-        const [rows] = await pool.execute(
-            "SELECT id, autor, etnia, texto, created_at FROM depoimentos WHERE status = 'pendente' ORDER BY created_at ASC"
-        );
-        return rows;
-    },
-
-    async create({ autor, texto, etnia }) {
-        await pool.execute(
-            "INSERT INTO depoimentos (autor, texto, etnia, status) VALUES (?, ?, ?, 'pendente')",
-            [autor, texto, etnia]
-        );
-    },
-
-    /** @returns {Promise<boolean>} false se o id não existe */
-    async updateStatus(id, status) {
-        const [r] = await pool.execute('UPDATE depoimentos SET status = ? WHERE id = ?', [status, id]);
-        return r.affectedRows > 0;
-    },
+const {store,append,now,pick,by,newest}=require('./jsonHelpers');
+const fields=['id','autor','etnia','texto','created_at'];
+module.exports={
+ async findAprovados(){return (await store.records('depoimentos')).filter(r=>r.status==='aprovado').sort(newest('created_at')).map(r=>pick(r,fields));},
+ async findPendentes(){return (await store.records('depoimentos')).filter(r=>r.status==='pendente').sort(by('created_at')).map(r=>pick(r,fields));},
+ async create({autor,texto,etnia}){await store.mutate('depoimentos',d=>append(d,{autor,texto,etnia,status:'pendente',created_at:now()}));},
+ async updateStatus(id,status){return store.mutate('depoimentos',d=>{const r=d.records.find(r=>r.id===Number(id));if(!r)return false;r.status=status;return true;});}
 };
-
-module.exports = depoimentoRepository;

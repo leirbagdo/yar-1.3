@@ -6,6 +6,7 @@
  */
 
 const acervoService = require('../services/acervoService');
+const { Readable } = require('node:stream');
 
 const acervoController = {
     async listar(req, res, next) {
@@ -24,6 +25,14 @@ const acervoController = {
         } catch (err) {
             next(err);
         }
+    },
+
+    async arquivo(req,res,next) {
+        try {
+            const stream=await acervoService.abrirArquivo(req.params.id);
+            res.set({'Content-Type':'application/octet-stream','Content-Disposition':'attachment','Cache-Control':'private, no-store'});
+            Readable.fromWeb(stream).on('error',()=>res.destroy()).pipe(res);
+        } catch(err){next(err);}
     },
 
     async criar(req, res, next) {

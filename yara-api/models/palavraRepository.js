@@ -1,31 +1,8 @@
-/**
- * models/palavraRepository.js — dicionário documentado (tabela `palavras`).
- */
-const pool = require('../config/db');
-
-const palavraRepository = {
-    async buscarTraducoes(termo, de, para) {
-        const [rows] = await pool.execute(
-            `SELECT termo, traducao, povo, variante, fonte, contexto, observacoes, validacao
-               FROM palavras
-              WHERE termo = ? AND lingua_origem = ? AND lingua_destino = ?
-              ORDER BY FIELD(validacao, 'validado', 'hipotese', 'pendente', 'nao_documentado'), variante`,
-            [termo, de, para]
-        );
-        return rows;
-    },
-
-    /** Busca exata (termo ou tradução) usada pelo Agente — sem LIKE para não gerar falsos positivos. */
-    async buscarExata(tokens) {
-        const cond = tokens.map(() => '(termo = ? OR traducao = ?)').join(' OR ');
-        const params = tokens.flatMap((t) => [t, t]);
-        const [rows] = await pool.execute(
-            `SELECT termo, traducao, lingua_origem, lingua_destino, povo, variante, fonte, validacao
-               FROM palavras WHERE ${cond} LIMIT 8`,
-            params
-        );
-        return rows;
-    },
+const {store,equal,pick,by} = require('./jsonHelpers');
+const ranks = ['validado','hipotese','pendente','nao_documentado'];
+const fields = ['termo','traducao','povo','variante','fonte','contexto','observacoes','validacao'];
+const rank = r => ranks.includes(r.validacao) ? ranks.indexOf(r.validacao) : ranks.length;
+module.exports = {
+ async buscarTraducoes(termo,de,para){return (await store.records('palavras')).filter(r=>equal(r.termo,termo)&&equal(r.lingua_origem,de)&&equal(r.lingua_destino,para)).sort((a,b)=>rank(a)-rank(b)||by('variante')(a,b)).map(r=>pick(r,fields));},
+ async buscarExata(tokens){return (await store.records('palavras')).filter(r=>tokens.some(t=>equal(r.termo,t)||equal(r.traducao,t))).slice(0,8).map(r=>pick(r,[...fields,'lingua_origem','lingua_destino']));}
 };
-
-module.exports = palavraRepository;

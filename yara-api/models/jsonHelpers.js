@@ -1,0 +1,10 @@
+const store = require('../config/jsonStore');
+const now = () => new Date().toISOString();
+const norm = v => String(v ?? '').normalize('NFC').toLowerCase();
+const equal = (a,b) => norm(a) === norm(b);
+const has = (row,fields,tokens) => tokens.some(t => fields.some(f => norm(row[f]).includes(norm(t))));
+const by = key => (a,b) => String(a[key] ?? '').localeCompare(String(b[key] ?? ''),'pt-BR');
+const newest = key => (a,b) => by(key)(b,a);
+const pick = (r,keys) => Object.fromEntries(keys.map(k=>[k,r[k] ?? null]));
+const append = (data,row) => { const id = data.nextId++; data.records.push({...row,id}); return id; };
+module.exports = {store,now,norm,equal,has,by,newest,pick,append};

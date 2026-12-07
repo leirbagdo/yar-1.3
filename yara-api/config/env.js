@@ -8,8 +8,8 @@ require('dotenv').config();
 
 const NODE_ENV = process.env.NODE_ENV || 'development';
 
-if (NODE_ENV === 'production' && !process.env.JWT_SECRET) {
-    throw new Error('JWT_SECRET é obrigatório em produção (defina no .env).');
+if ((NODE_ENV === 'production' || process.env.VERCEL === '1') && (!process.env.JWT_SECRET || Buffer.byteLength(process.env.JWT_SECRET) < 32)) {
+    throw new Error('JWT_SECRET forte (mínimo 32 bytes) é obrigatório no ambiente hospedado.');
 }
 if (NODE_ENV !== 'production' && !process.env.JWT_SECRET) {
     console.warn('⚠️  JWT_SECRET não definido — usando segredo de DESENVOLVIMENTO. Defina no .env.');

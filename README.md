@@ -1,133 +1,49 @@
-# 🌿 Yarã — Portal Indígena do Maranhão
+# Yarã — implantação híbrida (Alwaysdata + Vercel)
 
-**Projeto acadêmico | IFMA — Informática para Internet | 2026**
+Projeto acadêmico: documentação de línguas e culturas indígenas do Maranhão. Esta branch mantém a API Express, os oito repositórios JSON e o front-end Vite. Não usa MySQL ou Blob em execução. A branch feature/json-persistence preserva a alternativa Blob.
 
-Portal web dedicado à preservação e divulgação das culturas, línguas e territórios dos povos originários do Maranhão.
+## Hospedagem da API
 
-Esta é a versão finalizada a partir da v1.3 (ver `RELATORIO_REFATORACAO.md` para o
-histórico completo do que foi corrigido e por quê).
+No painel Alwaysdata, habilite o acesso SSH e crie um site do tipo Node.js. Use uma conta gratuita elegível para finalidade não comercial. Node.js 22 ou 24, conforme versões disponíveis na conta. A aplicação usa o IP (ou HOST) e a porta PORT fornecidos pelo provedor.
 
----
+Via SSH na própria conta:
 
-## 🏗️ Estrutura do projeto
-
-```
-yar-1.3-main/
-├── SQL/
-│   ├── 001_refatora_tabela_acervo.sql
-│   ├── 002_integridade_dados_up.sql    ← migração para bancos criados com o schema antigo
-│   ├── 002_integridade_dados_down.sql  ← desfaz a 002
-│   └── legado/                         ← schema e setup antigos, preservados como histórico
-│
-├── yara-api/              ← Back-end Node.js + Express
-│   ├── index.js           ← inicia o servidor (app.listen)
-│   ├── app.js              ← monta o Express (middlewares, rotas, erros)
-│   ├── yara_db.sql         ← schema completo e ATUAL do banco (idempotente, sem DROP)
-│   ├── .env.example        ← copie para .env e ajuste
-│   ├── config/              ← env, conexão MySQL, upload
-│   ├── middlewares/         ← auth, rate limit, tratamento de erros
-│   ├── models/               ← acesso ao banco (um arquivo por tabela)
-│   ├── services/              ← regras de negócio
-│   ├── controllers/            ← request/response
-│   ├── routes/                  ← definição das rotas
-│   ├── scripts/                  ← importarDicionario, migrarUsuariosJson, promoverAdmin
-│   ├── legado/                    ← dicionario.json, users.json e acervo.json ORIGINAIS (v1.3)
-│   └── index.test.js               ← 34 testes (Jest + Supertest), sem depender de banco
-│
-└── yara-web/               ← Front-end (HTML, CSS, JS puro) + Vite
-    ├── index.html
-    ├── vite.config.js       ← build multi-página (todas as pages/*.html)
-    ├── assets/{css,js}/
-    └── pages/{...,etnias/}
-```
-
----
-
-## ▶️ Como rodar
-
-### 1. Banco de dados (MySQL/MariaDB)
-
-```bash
-mysql -u root -p < yara-api/yara_db.sql
-```
-
-Se você já tinha um banco criado com uma versão **anterior** do schema, não rode o
-comando acima (ele não apaga nada, mas também não migra dados antigos). Em vez
-disso:
-
-```bash
-mysql -u root -p yara_db < SQL/002_integridade_dados_up.sql
-```
-
-Para desfazer essa migração: `SQL/002_integridade_dados_down.sql` (faça backup
-antes — ver o cabeçalho do arquivo).
-
-### 2. Back-end
-
-```bash
-cd yara-api
-cp .env.example .env   # edite DB_USER, DB_PASS, JWT_SECRET...
+```sh
+umask 077
+git clone --branch feature/alwaysdata-json https://github.com/leirbagdo/yar-1.3.git ~/yara
+mkdir -p ~/yara-private
+chmod 700 ~/yara-private
+cd ~/yara/yara-api
 npm install
-npm test                # 34 testes, não precisa do MySQL rodando
-npm start                # ou: node index.js
+npm test
+npm run test:store
 ```
 
-Dados que existiam na versão antiga do projeto (arquivos JSON, sem banco) estão
-preservados em `yara-api/legado/` e podem ser importados:
+Configure as variáveis em yara-api/.env, com permissão 600, ou no painel de ambiente. Não use senhas reais no GitHub. Gere o JWT_SECRET localmente com node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))" e mantenha-o privado.
 
-```bash
-node scripts/migrarUsuariosJson.js    # legado/users.json -> tabela usuarios
-node scripts/importarDicionario.js    # legado/dicionario.json -> tabela palavras (como "pendente")
-node scripts/promoverAdmin.js email@exemplo.com   # torna alguém administrador
-```
+- NODE_ENV=production
+- YARA_DATA_DIR: caminho absoluto de ~/yara-private, fora do checkout e de qualquer raiz pública.
+- YARA_JSON_PREFIX=yara/prod-v1 (prefixo exclusivo por ambiente)
+- JWT_SECRET: segredo aleatório gerado na própria conta.
+- ALLOWED_ORIGINS: URL HTTPS exata do front-end Vercel, sem barra final.
+- MAX_UPLOAD_SIZE_MB=4
 
-> ⚠️ `yara-api/legado/users.json` contém e-mails e hashes de senha reais do
-> projeto original. Ele está listado no `.gitignore` — não publique nem suba
-> esse arquivo para um repositório público.
+Use o comando de site Node.js: node index.js; diretório de trabalho: ~/yara/yara-api (use o caminho absoluto se exigido). IP e PORT são fornecidos pelo painel. Não defina uma porta fixa na configuração de produção.
 
-### 3. Front-end
+Antes de abrir ao público, revise os seeds e a autorização dos dados. Inicialize apenas um prefixo novo e autorizado com npm run init:json -- --confirm-new-prefix. Não substitua dados existentes. Os dados legados sem fonte são pendentes; nenhum usuário real é importado automaticamente. Para uma base existente, migre explicitamente os snapshots e arquivos autorizados, preservando IDs e fazendo backup. Se houver falha de inicialização parcial, inspecione os arquivos antes de continuar; não apague coleções.
 
-```bash
-cd yara-web
-npm install
-npm run dev       # desenvolvimento, http://localhost:5173
-npm run build     # gera yara-web/dist (todas as páginas)
-```
+## Front-end Vercel
 
-Por padrão o front aponta para `http://localhost:8080` (ver `assets/js/config.js`).
-Para outro endereço, defina antes de carregar `config.js`:
-`<script>window.YARA_API_URL = 'https://sua-api'</script>`.
+Reutilize o projeto yar-1-3-9w8v, raiz yara-web, framework Vite, build npm run build, saída dist. Configure VITE_YARA_API_URL com a URL HTTPS real da Alwaysdata (sem credenciais). Faça preview da branch e valide CORS antes de integrar à main.
 
----
+## Segurança e operação
 
-## 🔐 Papéis e administração
+Arquivos privados com modo 0600 e diretórios criados com 0700; mantenha a raiz privada com 0700. Não exponha a pasta por Express static, FTP público ou outro site. As gravações usam lock por arquivo, verificação de hash, fsync e rename atômico no mesmo diretório. Todos os escritores devem usar o adaptador. Não há transação entre coleções. Locks sobrevivem a falhas abruptas; com o serviço parado e sem outros escritores, inspecione o snapshot e remova apenas locks comprovadamente órfãos. Não utilize armazenamento em disco em funções Vercel.
 
-Não há usuário administrador padrão. Cadastre-se normalmente pela tela de
-login e promova sua conta com:
+O acervo exige confirmação de autorização por administrador. A exclusão é lógica. Arquivos são entregues pela API somente para registros ativos autorizados; limite inicial de 4 MiB. Os metadados usam o campo histórico blob_path para evitar migração de formato, mas referenciam caminhos locais. A autorização declarada não substitui consentimento real. O rate limiting é por processo. O backup JSON não copia documentos; para recuperação completa, pare as escritas e copie todo o diretório privado para um destino seguro, preserve permissões e nextId, valide a restauração em ambiente separado. Nunca publique dados pessoais no GitHub.
 
-```bash
-node yara-api/scripts/promoverAdmin.js seu-email@exemplo.com
-```
+## Verificação
 
-Faça login de novo após promover — o token JWT só reflete o papel atual no
-momento em que foi emitido.
+GET /health deve retornar 200. GET /ready verifica as nove coleções. Teste cadastro, login, etnias, traduções, agente, contribuições, depoimentos, moderação e acervo. Valide gravações concorrentes e persistência após reiniciar a API. Não publique sem testes integrados, auditoria de dependências e revisão dos dados. O lockfile deve ser atualizado com npm install antes de npm ci. A versão anterior SQL permanece no histórico. Não foram migrados dados de uma base externa.
 
----
-
-## 🧭 Integridade dos dados
-
-O Yarã documenta línguas indígenas. Nenhuma rota ou tela deste projeto inventa
-palavra, tradução, população ou fato histórico. Regras seguidas em todo o
-back-end:
-
-- **Dicionário** (`palavras`): cada entrada tem `fonte`, `variante` e
-  `validacao` (`validado` / `hipotese` / `pendente` / `nao_documentado`). Sem
-  registro, o tradutor diz explicitamente que a palavra não está cadastrada.
-- **População das etnias**: só é exibida se houver `populacao_fonte`
-  registrada; sem fonte, a API responde `null` e a página mostra
-  "Não documentado".
-- **Agente Yarã**: não é um chatbot genérico. Ele busca apenas nos registros
-  já existentes no banco (etnias, dicionário, acervo, linha do tempo) e diz
-  quando não encontra nada.
-- **Nada é apagado em migrações**: `SQL/002_integridade_dados_up.sql` só
-  adiciona colunas/tabelas e sinaliza dados sem fonte; nunca faz `DELETE`.
+Documentação oficial: https://help.alwaysdata.com/en/docs/web-hosting/languages/nodejs/configuration/
