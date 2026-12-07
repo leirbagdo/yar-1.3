@@ -20,7 +20,7 @@ const authService = {
         if (typeof senha !== 'string' || !senha) throw erroHttp(400, 'A senha é obrigatória');
         if (senha.length < 6) throw erroHttp(400, 'A senha precisa ter pelo menos 6 caracteres');
         // bcrypt só considera os primeiros 72 bytes; limitar evita DoS e falsa sensação de segurança
-        if (senha.length > 72) throw erroHttp(400, 'A senha pode ter no máximo 72 caracteres');
+        if (Buffer.byteLength(senha,'utf8') > 72) throw erroHttp(400, 'A senha pode ter no máximo 72 bytes');
 
         const senhaHash = await bcrypt.hash(senha, env.SALT_ROUNDS);
         const criado = await usuarioRepository.create({ nome: nomeOk, email: emailOk, senhaHash });
@@ -30,6 +30,8 @@ const authService = {
     async autenticar({ email, senha } = {}) {
         if (typeof email !== 'string' || !email.trim()) throw erroHttp(400, 'O e-mail é obrigatório');
         if (typeof senha !== 'string' || !senha) throw erroHttp(400, 'A senha é obrigatória');
+
+        if (Buffer.byteLength(senha,'utf8') > 72) throw erroHttp(401, 'E-mail ou senha incorretos');
 
         // Mesma normalização do cadastro (antes o login não aplicava lowercase
         // e quem digitasse "Maria@x.com" não conseguia entrar).
