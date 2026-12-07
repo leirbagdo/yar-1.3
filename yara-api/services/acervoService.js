@@ -31,7 +31,7 @@ async function salvar(arquivo) {
  if(!arquivo)return {};
  const prefix=process.env.YARA_JSON_PREFIX;
  if(!prefix||!/^[a-zA-Z0-9/_-]+$/.test(prefix))throw erroHttp(503,'Armazenamento não configurado.');
- const sdk=await import('@vercel/blob');
+ const sdk=require('../config/diskStore').configuredDisk();
  const pathname=prefix+'/documentos/'+randomUUID();
  try{
   const blob=await sdk.put(pathname,arquivo.buffer,{access:'private',addRandomSuffix:false,allowOverwrite:false,contentType:arquivo.mimetype});
@@ -63,7 +63,7 @@ module.exports={
   const item=await buscar(id);
   const prefix=process.env.YARA_JSON_PREFIX;
   if(!prefix||typeof item.blob_path!=='string'||!item.blob_path.startsWith(prefix+'/documentos/'))throw erroHttp(404,'Arquivo indisponível.');
-  const sdk=await import('@vercel/blob');
+  const sdk=require('../config/diskStore').configuredDisk();
   let result;try{result=await sdk.get(item.blob_path,{access:'private',useCache:false});}catch{throw erroHttp(503,'Arquivo temporariamente indisponível.');}
   if(!result||result.statusCode!==200||!result.stream)throw erroHttp(404,'Arquivo indisponível.');
   return result.stream;
