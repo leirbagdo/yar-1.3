@@ -1,0 +1,17 @@
+**
+!Dockerfile
+!yara-api/
+!yara-api/**
+!yara-web/
+!yara-web/**
+**/node_modules
+**/.env
+**/.env.*
+**/uploads
+**/dist
+**/users.json
+**/acervo.json
+**/private
+**/jwt-secret
+**/.git
+**/*.log
