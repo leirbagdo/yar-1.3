@@ -1,50 +1,49 @@
-# Yarã — Portal Indígena do Maranhão
+# Yarã — implantação híbrida (Alwaysdata + Vercel)
 
-Projeto acadêmico do IFMA — Informática para Internet. A infraestrutura organiza documentação linguística e cultural com distinção entre registro validado, hipótese, informação pendente e informação não documentada.
+Projeto acadêmico: documentação de línguas e culturas indígenas do Maranhão. Esta branch mantém a API Express, os oito repositórios JSON e o front-end Vite. Não usa MySQL ou Blob em execução. A branch feature/json-persistence preserva a alternativa Blob.
 
-## Arquitetura experimental JSON
+## Hospedagem da API
 
-Frontend multipágina Vite (HTML/CSS/JS); API Express; services e repositories; armazenamento privado Vercel Blob. A versão SQL anterior é preservada em SQL/ e no histórico Git. A migração não deve ser publicada antes dos testes e da revisão dos dados.
+No painel Alwaysdata, habilite o acesso SSH e crie um site do tipo Node.js. Use uma conta gratuita elegível para finalidade não comercial. Node.js 22 ou 24, conforme versões disponíveis na conta. A aplicação usa o IP (ou HOST) e a porta PORT fornecidos pelo provedor.
 
-Cada coleção usa um envelope {schema:1,nextId,records}. As escritas usam ETag/ifMatch e releitura sem cache, com até cinco tentativas de resolução de conflito. Uma falha de acesso nunca cria uma coleção vazia automaticamente. Não há transação entre coleções; não use esta solução para operações que exigem atomicidade distribuída.
+Via SSH na própria conta:
 
-## Configuração
+```sh
+umask 077
+git clone --branch feature/alwaysdata-json https://github.com/leirbagdo/yar-1.3.git ~/yara
+mkdir -p ~/yara-private
+chmod 700 ~/yara-private
+cd ~/yara/yara-api
+npm install
+npm test
+npm run test:store
+```
 
-Use Node.js compatível com Vercel (22.x ou 24.x). No diretório yara-api, execute npm install para atualizar o lockfile e npm test. Execute npm run test:store para testar a camada JSON com um SDK simulado. Copie .env.example para .env local, nunca publique o arquivo de segredos.
+Configure as variáveis em yara-api/.env, com permissão 600, ou no painel de ambiente. Não use senhas reais no GitHub. Gere o JWT_SECRET localmente com node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))" e mantenha-o privado.
 
-Variáveis da API:
-- JWT_SECRET: segredo aleatório, pelo menos 32 bytes, obrigatório em produção e preview Vercel.
-- BLOB_READ_WRITE_TOKEN: token de um store privado, exclusivamente no servidor.
-- YARA_JSON_PREFIX: prefixo explícito e distinto por ambiente, por exemplo yara/dev.
-- ALLOWED_ORIGINS: origens exatas do frontend separadas por vírgula.
-- MAX_UPLOAD_SIZE_MB: até 4 MiB para o upload via API.
+- NODE_ENV=production
+- YARA_DATA_DIR: caminho absoluto de ~/yara-private, fora do checkout e de qualquer raiz pública.
+- YARA_JSON_PREFIX=yara/prod-v1 (prefixo exclusivo por ambiente)
+- JWT_SECRET: segredo aleatório gerado na própria conta.
+- ALLOWED_ORIGINS: URL HTTPS exata do front-end Vercel, sem barra final.
+- MAX_UPLOAD_SIZE_MB=4
 
-Em yara-web, npm install, npm run dev ou npm run build. Configure VITE_YARA_API_URL com a URL HTTPS da API correspondente ao ambiente.
+Use o comando de site Node.js: node index.js; diretório de trabalho: ~/yara/yara-api (use o caminho absoluto se exigido). IP e PORT são fornecidos pelo painel. Não defina uma porta fixa na configuração de produção.
 
-## Inicialização e dados existentes
+Antes de abrir ao público, revise os seeds e a autorização dos dados. Inicialize apenas um prefixo novo e autorizado com npm run init:json -- --confirm-new-prefix. Não substitua dados existentes. Os dados legados sem fonte são pendentes; nenhum usuário real é importado automaticamente. Para uma base existente, migre explicitamente os snapshots e arquivos autorizados, preservando IDs e fazendo backup. Se houver falha de inicialização parcial, inspecione os arquivos antes de continuar; não apague coleções.
 
-O script npm run init:json -- --confirm-new-prefix inicializa somente um prefixo novo e expressamente autorizado. Não sobrescreve coleções existentes. Revise os seeds e sua autorização de publicação antes de executar. O dicionário legado entra como pendente, sem fonte bibliográfica; as classificações e eventos importados do SQL também requerem revisão. Nenhum usuário real, senha ou depoimento antigo é importado automaticamente. A migração de uma base real exige exportação autorizada, revisão, preservação de IDs e backups. A inicialização não é executada por deploy.
+## Front-end Vercel
 
-npm run admin -- email@exemplo.com promove uma conta existente em ambiente autorizado. Não há administrador padrão.
+Reutilize o projeto yar-1-3-9w8v, raiz yara-web, framework Vite, build npm run build, saída dist. Configure VITE_YARA_API_URL com a URL HTTPS real da Alwaysdata (sem credenciais). Faça preview da branch e valide CORS antes de integrar à main.
 
-## Acervo
+## Segurança e operação
 
-Somente administradores podem criar ou modificar registros, com confirmação explícita de autorização de publicação. Metadados ficam em JSON privado e documentos em blobs privados. O download é servido pela API apenas para registros ativos autorizados. A exclusão é lógica, sem apagar imediatamente o documento físico. A autorização declarada no sistema não substitui o consentimento real nem a avaliação de direitos de uso. Arquivos acima de 4 MiB exigem implementação futura de upload direto autorizado e validação posterior. Falhas entre upload e gravação dos metadados podem deixar arquivos órfãos; revisar manualmente, sem exclusão automática. Não há mecanismo completo de revisão cultural nem de revogação de autorização fora da exclusão lógica.
+Arquivos privados com modo 0600 e diretórios criados com 0700; mantenha a raiz privada com 0700. Não exponha a pasta por Express static, FTP público ou outro site. As gravações usam lock por arquivo, verificação de hash, fsync e rename atômico no mesmo diretório. Todos os escritores devem usar o adaptador. Não há transação entre coleções. Locks sobrevivem a falhas abruptas; com o serviço parado e sem outros escritores, inspecione o snapshot e remova apenas locks comprovadamente órfãos. Não utilize armazenamento em disco em funções Vercel.
 
-## Backup e recuperação
+O acervo exige confirmação de autorização por administrador. A exclusão é lógica. Arquivos são entregues pela API somente para registros ativos autorizados; limite inicial de 4 MiB. Os metadados usam o campo histórico blob_path para evitar migração de formato, mas referenciam caminhos locais. A autorização declarada não substitui consentimento real. O rate limiting é por processo. O backup JSON não copia documentos; para recuperação completa, pare as escritas e copie todo o diretório privado para um destino seguro, preserve permissões e nextId, valide a restauração em ambiente separado. Nunca publique dados pessoais no GitHub.
 
-Pause as escritas antes de executar npm run backup:json -- backup/<identificador-novo>. O script copia snapshots privados sem sobrescrever destinos. Valide as nove coleções e copie os arquivos físicos do acervo separadamente, respeitando o acesso. A restauração deve ocorrer em novo prefixo revisado, preservando nextId. O backup das coleções não é backup completo do acervo físico. Não mude o prefixo em produção antes de verificar integridade.
+## Verificação
 
-## Deploy e validação
+GET /health deve retornar 200. GET /ready verifica as nove coleções. Teste cadastro, login, etnias, traduções, agente, contribuições, depoimentos, moderação e acervo. Valide gravações concorrentes e persistência após reiniciar a API. Não publique sem testes integrados, auditoria de dependências e revisão dos dados. O lockfile deve ser atualizado com npm install antes de npm ci. A versão anterior SQL permanece no histórico. Não foram migrados dados de uma base externa.
 
-Reutilize os projetos Git existentes: frontend raiz yara-web, Vite, npm run build, dist; backend raiz yara-api, Express. Configure segredos e store privado no ambiente de preview. Atualize o lockfile do backend antes de usar npm ci. Verifique /health (processo ativo) e /ready (coleções acessíveis); isso não comprova funcionamento de todas as rotas. Execute testes e verifique autenticação, CORS, traduções documentadas, contribuições, moderação, download, persistência após redeploy e concorrência. O rate limiting atual é por instância e não é global. Não promova produção antes de validar os resultados e a autorização dos dados.
-
-## Rotas
-
-POST /signup, POST /login, GET /etnia, GET /etnia/:slug, POST /traduzir, POST /agente, GET /timeline, GET /estatisticas, GET/POST /depoimentos, GET /depoimentos/pendentes, PATCH /depoimentos/:id/status, POST /contribuicao, GET/POST /api/acervo, GET/PUT/DELETE /api/acervo/:id, GET /api/acervo/:id/arquivo, GET /health, GET /ready.
-
-A lista de frases é consultada pelo agente quando há registros; não há dados inventados para preencher a coleção. O tradutor permanece um dicionário consultivo, não um modelo generativo.
-
-## Limites atuais
-
-Protótipo para pequeno volume; cada escrita reenvia a coleção inteira. A infraestrutura e o código ainda devem ser validados com SDK real e dados autorizados. O histórico SQL e os scripts antigos não são parte do fluxo JSON. Nenhuma publicação deve ocorrer somente com base no status de build.
+Documentação oficial: https://help.alwaysdata.com/en/docs/web-hosting/languages/nodejs/configuration/
