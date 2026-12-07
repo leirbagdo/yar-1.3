@@ -46,6 +46,15 @@ app.get('/ready', async (req, res) => {
 
 app.use('/', routes);
 
+// Optional same-origin frontend; never expose the private volume or sources.
+if (process.env.YARA_SERVE_WEB === '1') {
+    const path = require('node:path');
+    const fs = require('node:fs');
+    const dist = path.resolve(__dirname, '../yara-web/dist');
+    if (!fs.existsSync(path.join(dist, 'index.html'))) throw new Error('Build do front-end ausente.');
+    app.use(express.static(dist, { dotfiles: 'deny', index: 'index.html', redirect: false }));
+}
+
 app.use(notFoundHandler);
 app.use(errorHandler);
 
