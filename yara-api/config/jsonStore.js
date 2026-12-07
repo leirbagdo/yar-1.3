@@ -34,7 +34,9 @@ function createStore(sdk, prefix = 'yara/v1') {
         return prefix + '/' + collection + '.json';
     }
     async function read(collection) {
-        const result = await sdk.get(pathname(collection), { access: 'private', useCache: false });
+        let result;
+        try { result = await sdk.get(pathname(collection), { access: 'private', useCache: false }); }
+        catch { throw unavailable('Não foi possível acessar o armazenamento JSON.'); }
         if (!result || result.statusCode !== 200 || !result.stream || !result.blob?.etag) {
             throw unavailable('Coleção JSON indisponível ou ainda não inicializada.');
         }
@@ -58,7 +60,7 @@ function createStore(sdk, prefix = 'yara/v1') {
                 });
                 return result;
             } catch (err) {
-                if (!(err instanceof sdk.BlobPreconditionFailedError)) throw err;
+                if (!(err instanceof sdk.BlobPreconditionFailedError)) throw unavailable('Não foi possível confirmar a gravação JSON.');
             }
         }
         throw unavailable('Conflito de gravação. Tente novamente.');
@@ -79,7 +81,9 @@ let store;
 async function configuredStore() {
     if (!store) {
         const sdk = await import('@vercel/blob');
-        store = createStore(sdk, process.env.YARA_JSON_PREFIX || 'yara/v1');
+        const prefix = process.env.YARA_JSON_PREFIX;
+        if (!prefix) throw unavailable('Prefixo do armazenamento não configurado.');
+        store = createStore(sdk, prefix);
     }
     return store;
 }
