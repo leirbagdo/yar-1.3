@@ -7,6 +7,7 @@
  * há informação documentada. Não há texto gerado por modelo de linguagem,
  * portanto não há como "inventar" fatos linguísticos ou históricos.
  */
+const {store,has} = require('../models/jsonHelpers');
 const etniaRepository = require('../models/etniaRepository');
 const palavraRepository = require('../models/palavraRepository');
 const acervoRepository = require('../models/acervoRepository');
@@ -41,11 +42,12 @@ const agenteService = {
             return { encontrado: false, resposta: 'Não entendi o assunto. Cite uma palavra, um povo ou um tema (ex.: "Guajajara", "terra").', referencias: [] };
         }
 
-        const [etnias, palavras, acervo, eventos] = await Promise.all([
+        const [etnias, palavras, acervo, eventos, frases] = await Promise.all([
             etniaRepository.buscar(tokens),
             palavraRepository.buscarExata(tokens),
             acervoRepository.buscar(tokens),
             timelineRepository.buscar(tokens),
+            store.records('frases').then(rows => rows.filter(r=>has(r,['termo','traducao'],tokens)).slice(0,5)),
         ]);
 
         const referencias = [];
@@ -66,6 +68,9 @@ const agenteService = {
                 detalhe: `${p.lingua_origem} → ${p.lingua_destino}${p.variante ? `; variante: ${p.variante}` : ''}`,
                 validacao: ROTULO_VALIDACAO[p.validacao], fonte: p.fonte,
             });
+        }
+        for (const f of frases) {
+            referencias.push({tipo:'frase',titulo:f.termo+' → '+f.traducao,detalhe:f.lingua_origem+' → '+f.lingua_destino,validacao:ROTULO_VALIDACAO[f.validacao]||'Pendente de confirmação',fonte:f.fonte||null});
         }
         for (const a of acervo) {
             referencias.push({
