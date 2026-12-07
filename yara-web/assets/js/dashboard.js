@@ -65,7 +65,7 @@ async function excluirItemAcervo(id) {
     const token = exigirToken();
     if (!token) return;
 
-    if (!confirm('Tem certeza que deseja excluir este item do acervo? Essa ação não pode ser desfeita.')) return;
+    if (!confirm('Tem certeza que deseja excluir este item do acervo? O item deixará de ser exibido.')) return;
 
     try {
         const res = await fetch(`${API_URL}/api/acervo/${id}`, {
@@ -88,7 +88,9 @@ async function enviarFormAcervo(e) {
     const modalErro = document.getElementById('modalErro');
     modalErro.classList.add('u-hidden');
 
+    if (!confirm('Confirma que o material e seus metadados têm autorização de publicação e não contêm conteúdo restrito?')) return;
     const formData = new FormData();
+    formData.append('publicacao_autorizada','true');
     formData.append('titulo', document.getElementById('campoTitulo').value.trim());
     formData.append('descricao', document.getElementById('campoDescricao').value.trim());
     formData.append('idioma', document.getElementById('campoIdioma').value.trim());
@@ -98,6 +100,11 @@ async function enviarFormAcervo(e) {
     formData.append('tipo', document.getElementById('campoTipo').value);
 
     const arquivoInput = document.getElementById('campoArquivo');
+    if (arquivoInput.files[0]?.size > 4 * 1024 * 1024) {
+        modalErro.textContent = 'Limite atual: 4 MiB por documento.';
+        modalErro.classList.remove('u-hidden');
+        return;
+    }
     if (arquivoInput.files[0]) formData.append('arquivo', arquivoInput.files[0]);
 
     const url = modoEdicaoId ? `${API_URL}/api/acervo/${modoEdicaoId}` : `${API_URL}/api/acervo`;

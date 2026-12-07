@@ -7,9 +7,10 @@
     "start": "node index.js",
     "dev": "node --watch index.js",
     "test": "jest --runInBand --forceExit",
-    "importar:dicionario": "node scripts/importarDicionario.js",
-    "migrar:usuarios": "node scripts/migrarUsuariosJson.js",
-    "admin": "node scripts/promoverAdmin.js"
+    "admin": "node scripts/promoverAdmin.js",
+    "init:json": "node scripts/initJson.js",
+    "test:store": "node --test tests/jsonStore.node.cjs",
+    "backup:json": "node scripts/backupJson.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -19,7 +20,7 @@
     "express-rate-limit": "^7.3.1",
     "jsonwebtoken": "^9.0.3",
     "multer": "^1.4.5-lts.1",
-    "mysql2": "^3.16.3"
+    "@vercel/blob": "2.6.1"
   },
   "devDependencies": {
     "jest": "^29.7.0",

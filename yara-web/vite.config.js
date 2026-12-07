@@ -10,7 +10,7 @@
  */
 import { defineConfig } from 'vite';
 import { resolve, join } from 'node:path';
-import { readdirSync, cpSync } from 'node:fs';
+import { readdirSync, cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const raiz = fileURLToPath(new URL('.', import.meta.url));
@@ -26,6 +26,15 @@ const copiarScriptsClassicos = {
     apply: 'build',
     closeBundle() {
         cpSync(join(raiz, 'assets/js'), join(raiz, 'dist/assets/js'), { recursive: true });
+        const apiUrl = process.env.VITE_YARA_API_URL;
+        if (apiUrl) {
+            const url = new URL(apiUrl);
+            if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
+                throw new Error('VITE_YARA_API_URL deve ser uma URL HTTPS pública, sem credenciais, query ou fragmento.');
+            }
+            const config = join(raiz, 'dist/assets/js/config.js');
+            writeFileSync(config, `window.YARA_API_URL = window.YARA_API_URL || ${JSON.stringify(url.href)};\n` + readFileSync(config, 'utf8'));
+        }
     },
 };
 

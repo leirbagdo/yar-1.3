@@ -1,21 +1,4 @@
-/**
- * models/estatisticasRepository.js — contagens REAIS (substituem os números fixos
- * "15k+ palavras" e "450 colaboradores" que estavam escritos no HTML).
- */
-const pool = require('../config/db');
-
-const estatisticasRepository = {
-    async contar() {
-        const [[r]] = await pool.execute(
-            `SELECT
-               (SELECT COUNT(*) FROM etnias)                                   AS etnias,
-               (SELECT COUNT(*) FROM palavras)                                 AS palavras,
-               (SELECT COUNT(*) FROM palavras WHERE validacao = 'validado')    AS palavras_validadas,
-               (SELECT COUNT(*) FROM acervo)                                   AS acervo,
-               (SELECT COUNT(*) FROM depoimentos WHERE status = 'aprovado')    AS depoimentos`
-        );
-        return r;
-    },
+const {store}=require('./jsonHelpers');
+module.exports={
+ async contar(){const [e,p,a,d]=await Promise.all(['etnias','palavras','acervo','depoimentos'].map(c=>store.records(c)));return {etnias:e.length,palavras:p.length,palavras_validadas:p.filter(r=>r.validacao==='validado').length,acervo:a.filter(r=>r.publicacao_autorizada===true&&!r.excluido_em).length,depoimentos:d.filter(r=>r.status==='aprovado').length};}
 };
-
-module.exports = estatisticasRepository;

@@ -1,52 +1,9 @@
-/**
- * models/acervoRepository.js — acesso à tabela `acervo` (somente MySQL).
- */
-const pool = require('../config/db');
-
-const acervoRepository = {
-    async findAll() {
-        const [rows] = await pool.execute('SELECT * FROM acervo ORDER BY data_upload DESC');
-        return rows;
-    },
-
-    async findById(id) {
-        const [rows] = await pool.execute('SELECT * FROM acervo WHERE id = ?', [id]);
-        return rows[0] || null;
-    },
-
-    async create(i) {
-        const [r] = await pool.execute(
-            `INSERT INTO acervo (titulo, descricao, idioma, povo, categoria, autor, arquivo, tipo, tamanho, usuario_id)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [i.titulo, i.descricao, i.idioma, i.povo, i.categoria, i.autor, i.arquivo, i.tipo, i.tamanho, i.usuario_id]
-        );
-        return r.insertId;
-    },
-
-    async update(id, i) {
-        // COALESCE: sem arquivo novo, mantém o que já estava gravado
-        await pool.execute(
-            `UPDATE acervo SET titulo = ?, descricao = ?, idioma = ?, povo = ?, categoria = ?,
-                autor = ?, arquivo = COALESCE(?, arquivo), tipo = ?, tamanho = COALESCE(?, tamanho)
-             WHERE id = ?`,
-            [i.titulo, i.descricao, i.idioma, i.povo, i.categoria, i.autor, i.arquivo, i.tipo, i.tamanho, id]
-        );
-    },
-
-    /** Busca textual usada pelo Agente. */
-    async buscar(tokens) {
-        const cond = tokens.map(() => '(titulo LIKE ? OR descricao LIKE ? OR povo LIKE ? OR idioma LIKE ?)').join(' OR ');
-        const params = tokens.flatMap((t) => Array(4).fill(`%${t}%`));
-        const [rows] = await pool.execute(
-            `SELECT id, titulo, descricao, povo, idioma, autor FROM acervo WHERE ${cond} ORDER BY data_upload DESC LIMIT 5`,
-            params
-        );
-        return rows;
-    },
-
-    async remove(id) {
-        await pool.execute('DELETE FROM acervo WHERE id = ?', [id]);
-    },
+const {store,append,now,has,newest,pick}=require('./jsonHelpers');
+module.exports={
+ async findAll(){return (await store.records('acervo')).filter(r=>r.publicacao_autorizada===true&&!r.excluido_em).sort(newest('data_upload'));},
+ async findById(id){return (await store.records('acervo')).find(r=>r.id===Number(id)&&r.publicacao_autorizada===true&&!r.excluido_em)||null;},
+ async create(i){return store.mutate('acervo',d=>append(d,{...i,data_upload:now()}));},
+ async update(id,i){return store.mutate('acervo',d=>{const r=d.records.find(r=>r.id===Number(id)&&!r.excluido_em);if(!r)return false;const {arquivo,tamanho,...rest}=i;Object.assign(r,rest);if(arquivo!=null)r.arquivo=arquivo;if(tamanho!=null)r.tamanho=tamanho;return true;});},
+ async buscar(tokens){return (await this.findAll()).filter(r=>has(r,['titulo','descricao','povo','idioma'],tokens)).slice(0,5).map(r=>pick(r,['id','titulo','descricao','povo','idioma','autor']));},
+ async remove(id){return store.mutate('acervo',d=>{const r=d.records.find(r=>r.id===Number(id)&&!r.excluido_em);if(!r)return false;r.excluido_em=now();return true;});}
 };
-
-module.exports = acervoRepository;

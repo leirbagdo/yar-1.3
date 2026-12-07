@@ -1,133 +1,50 @@
-# 🌿 Yarã — Portal Indígena do Maranhão
+# Yarã — Portal Indígena do Maranhão
 
-**Projeto acadêmico | IFMA — Informática para Internet | 2026**
+Projeto acadêmico do IFMA — Informática para Internet. A infraestrutura organiza documentação linguística e cultural com distinção entre registro validado, hipótese, informação pendente e informação não documentada.
 
-Portal web dedicado à preservação e divulgação das culturas, línguas e territórios dos povos originários do Maranhão.
+## Arquitetura experimental JSON
 
-Esta é a versão finalizada a partir da v1.3 (ver `RELATORIO_REFATORACAO.md` para o
-histórico completo do que foi corrigido e por quê).
+Frontend multipágina Vite (HTML/CSS/JS); API Express; services e repositories; armazenamento privado Vercel Blob. A versão SQL anterior é preservada em SQL/ e no histórico Git. A migração não deve ser publicada antes dos testes e da revisão dos dados.
 
----
+Cada coleção usa um envelope {schema:1,nextId,records}. As escritas usam ETag/ifMatch e releitura sem cache, com até cinco tentativas de resolução de conflito. Uma falha de acesso nunca cria uma coleção vazia automaticamente. Não há transação entre coleções; não use esta solução para operações que exigem atomicidade distribuída.
 
-## 🏗️ Estrutura do projeto
+## Configuração
 
-```
-yar-1.3-main/
-├── SQL/
-│   ├── 001_refatora_tabela_acervo.sql
-│   ├── 002_integridade_dados_up.sql    ← migração para bancos criados com o schema antigo
-│   ├── 002_integridade_dados_down.sql  ← desfaz a 002
-│   └── legado/                         ← schema e setup antigos, preservados como histórico
-│
-├── yara-api/              ← Back-end Node.js + Express
-│   ├── index.js           ← inicia o servidor (app.listen)
-│   ├── app.js              ← monta o Express (middlewares, rotas, erros)
-│   ├── yara_db.sql         ← schema completo e ATUAL do banco (idempotente, sem DROP)
-│   ├── .env.example        ← copie para .env e ajuste
-│   ├── config/              ← env, conexão MySQL, upload
-│   ├── middlewares/         ← auth, rate limit, tratamento de erros
-│   ├── models/               ← acesso ao banco (um arquivo por tabela)
-│   ├── services/              ← regras de negócio
-│   ├── controllers/            ← request/response
-│   ├── routes/                  ← definição das rotas
-│   ├── scripts/                  ← importarDicionario, migrarUsuariosJson, promoverAdmin
-│   ├── legado/                    ← dicionario.json, users.json e acervo.json ORIGINAIS (v1.3)
-│   └── index.test.js               ← 34 testes (Jest + Supertest), sem depender de banco
-│
-└── yara-web/               ← Front-end (HTML, CSS, JS puro) + Vite
-    ├── index.html
-    ├── vite.config.js       ← build multi-página (todas as pages/*.html)
-    ├── assets/{css,js}/
-    └── pages/{...,etnias/}
-```
+Use Node.js compatível com Vercel (22.x ou 24.x). No diretório yara-api, execute npm install para atualizar o lockfile e npm test. Execute npm run test:store para testar a camada JSON com um SDK simulado. Copie .env.example para .env local, nunca publique o arquivo de segredos.
 
----
+Variáveis da API:
+- JWT_SECRET: segredo aleatório, pelo menos 32 bytes, obrigatório em produção e preview Vercel.
+- BLOB_READ_WRITE_TOKEN: token de um store privado, exclusivamente no servidor.
+- YARA_JSON_PREFIX: prefixo explícito e distinto por ambiente, por exemplo yara/dev.
+- ALLOWED_ORIGINS: origens exatas do frontend separadas por vírgula.
+- MAX_UPLOAD_SIZE_MB: até 4 MiB para o upload via API.
 
-## ▶️ Como rodar
+Em yara-web, npm install, npm run dev ou npm run build. Configure VITE_YARA_API_URL com a URL HTTPS da API correspondente ao ambiente.
 
-### 1. Banco de dados (MySQL/MariaDB)
+## Inicialização e dados existentes
 
-```bash
-mysql -u root -p < yara-api/yara_db.sql
-```
+O script npm run init:json -- --confirm-new-prefix inicializa somente um prefixo novo e expressamente autorizado. Não sobrescreve coleções existentes. Revise os seeds e sua autorização de publicação antes de executar. O dicionário legado entra como pendente, sem fonte bibliográfica; as classificações e eventos importados do SQL também requerem revisão. Nenhum usuário real, senha ou depoimento antigo é importado automaticamente. A migração de uma base real exige exportação autorizada, revisão, preservação de IDs e backups. A inicialização não é executada por deploy.
 
-Se você já tinha um banco criado com uma versão **anterior** do schema, não rode o
-comando acima (ele não apaga nada, mas também não migra dados antigos). Em vez
-disso:
+npm run admin -- email@exemplo.com promove uma conta existente em ambiente autorizado. Não há administrador padrão.
 
-```bash
-mysql -u root -p yara_db < SQL/002_integridade_dados_up.sql
-```
+## Acervo
 
-Para desfazer essa migração: `SQL/002_integridade_dados_down.sql` (faça backup
-antes — ver o cabeçalho do arquivo).
+Somente administradores podem criar ou modificar registros, com confirmação explícita de autorização de publicação. Metadados ficam em JSON privado e documentos em blobs privados. O download é servido pela API apenas para registros ativos autorizados. A exclusão é lógica, sem apagar imediatamente o documento físico. A autorização declarada no sistema não substitui o consentimento real nem a avaliação de direitos de uso. Arquivos acima de 4 MiB exigem implementação futura de upload direto autorizado e validação posterior. Falhas entre upload e gravação dos metadados podem deixar arquivos órfãos; revisar manualmente, sem exclusão automática. Não há mecanismo completo de revisão cultural nem de revogação de autorização fora da exclusão lógica.
 
-### 2. Back-end
+## Backup e recuperação
 
-```bash
-cd yara-api
-cp .env.example .env   # edite DB_USER, DB_PASS, JWT_SECRET...
-npm install
-npm test                # 34 testes, não precisa do MySQL rodando
-npm start                # ou: node index.js
-```
+Pause as escritas antes de executar npm run backup:json -- backup/<identificador-novo>. O script copia snapshots privados sem sobrescrever destinos. Valide as nove coleções e copie os arquivos físicos do acervo separadamente, respeitando o acesso. A restauração deve ocorrer em novo prefixo revisado, preservando nextId. O backup das coleções não é backup completo do acervo físico. Não mude o prefixo em produção antes de verificar integridade.
 
-Dados que existiam na versão antiga do projeto (arquivos JSON, sem banco) estão
-preservados em `yara-api/legado/` e podem ser importados:
+## Deploy e validação
 
-```bash
-node scripts/migrarUsuariosJson.js    # legado/users.json -> tabela usuarios
-node scripts/importarDicionario.js    # legado/dicionario.json -> tabela palavras (como "pendente")
-node scripts/promoverAdmin.js email@exemplo.com   # torna alguém administrador
-```
+Reutilize os projetos Git existentes: frontend raiz yara-web, Vite, npm run build, dist; backend raiz yara-api, Express. Configure segredos e store privado no ambiente de preview. Atualize o lockfile do backend antes de usar npm ci. Verifique /health (processo ativo) e /ready (coleções acessíveis); isso não comprova funcionamento de todas as rotas. Execute testes e verifique autenticação, CORS, traduções documentadas, contribuições, moderação, download, persistência após redeploy e concorrência. O rate limiting atual é por instância e não é global. Não promova produção antes de validar os resultados e a autorização dos dados.
 
-> ⚠️ `yara-api/legado/users.json` contém e-mails e hashes de senha reais do
-> projeto original. Ele está listado no `.gitignore` — não publique nem suba
-> esse arquivo para um repositório público.
+## Rotas
 
-### 3. Front-end
+POST /signup, POST /login, GET /etnia, GET /etnia/:slug, POST /traduzir, POST /agente, GET /timeline, GET /estatisticas, GET/POST /depoimentos, GET /depoimentos/pendentes, PATCH /depoimentos/:id/status, POST /contribuicao, GET/POST /api/acervo, GET/PUT/DELETE /api/acervo/:id, GET /api/acervo/:id/arquivo, GET /health, GET /ready.
 
-```bash
-cd yara-web
-npm install
-npm run dev       # desenvolvimento, http://localhost:5173
-npm run build     # gera yara-web/dist (todas as páginas)
-```
+A lista de frases é consultada pelo agente quando há registros; não há dados inventados para preencher a coleção. O tradutor permanece um dicionário consultivo, não um modelo generativo.
 
-Por padrão o front aponta para `http://localhost:8080` (ver `assets/js/config.js`).
-Para outro endereço, defina antes de carregar `config.js`:
-`<script>window.YARA_API_URL = 'https://sua-api'</script>`.
+## Limites atuais
 
----
-
-## 🔐 Papéis e administração
-
-Não há usuário administrador padrão. Cadastre-se normalmente pela tela de
-login e promova sua conta com:
-
-```bash
-node yara-api/scripts/promoverAdmin.js seu-email@exemplo.com
-```
-
-Faça login de novo após promover — o token JWT só reflete o papel atual no
-momento em que foi emitido.
-
----
-
-## 🧭 Integridade dos dados
-
-O Yarã documenta línguas indígenas. Nenhuma rota ou tela deste projeto inventa
-palavra, tradução, população ou fato histórico. Regras seguidas em todo o
-back-end:
-
-- **Dicionário** (`palavras`): cada entrada tem `fonte`, `variante` e
-  `validacao` (`validado` / `hipotese` / `pendente` / `nao_documentado`). Sem
-  registro, o tradutor diz explicitamente que a palavra não está cadastrada.
-- **População das etnias**: só é exibida se houver `populacao_fonte`
-  registrada; sem fonte, a API responde `null` e a página mostra
-  "Não documentado".
-- **Agente Yarã**: não é um chatbot genérico. Ele busca apenas nos registros
-  já existentes no banco (etnias, dicionário, acervo, linha do tempo) e diz
-  quando não encontra nada.
-- **Nada é apagado em migrações**: `SQL/002_integridade_dados_up.sql` só
-  adiciona colunas/tabelas e sinaliza dados sem fonte; nunca faz `DELETE`.
+Protótipo para pequeno volume; cada escrita reenvia a coleção inteira. A infraestrutura e o código ainda devem ser validados com SDK real e dados autorizados. O histórico SQL e os scripts antigos não são parte do fluxo JSON. Nenhuma publicação deve ocorrer somente com base no status de build.
