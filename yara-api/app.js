@@ -4,7 +4,6 @@
  */
 const express = require('express');
 const cors = require('cors');
-const path = require('path');
 
 const env = require('./config/env');
 const routes = require('./routes');
@@ -33,9 +32,6 @@ app.use(cors({
 
 app.use(express.json({ limit: '100kb' }));
 
-// Uploads públicos. Só tipos não executáveis são aceitos (sem HTML/SVG/JS) e o
-// `nosniff` global impede o navegador de "adivinhar" outro tipo.
-app.use('/uploads', express.static(path.join(__dirname, env.UPLOAD_DIR)));
 
 // Liveness and readiness are separate; never expose credentials or DB errors.
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
