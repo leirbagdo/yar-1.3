@@ -40,6 +40,26 @@ async function main(){
  if(!/^[a-f0-9]{96}$/.test(key))throw Error('Segredo JWT inválido.');
  const store=createStore(createDiskStore(root),prefix);
  for(const name of collections)await store.read(name);
+ // Explicit operator-only request, recorded atomically in the users snapshot.
+ // An absent account consumes the operation as well: no future automatic grant.
+ const adminEmail=process.env.YARA_ADMIN_EMAIL?.trim().toLowerCase();
+ const operation=process.env.YARA_ADMIN_OPERATION;
+ if(adminEmail||operation){
+  if(!adminEmail||!operation||!/^[a-z0-9-]{12,80}$/.test(operation))throw Error('Operação administrativa inválida.');
+  const outcome=await store.mutate('usuarios',d=>{
+   const audit=d.adminOperations??[];
+   if(!Array.isArray(audit))throw Error('Registro administrativo inválido.');
+   const previous=audit.find(a=>a.operation===operation);
+   if(previous)return previous.outcome;
+   const matches=d.records.filter(u=>typeof u.email==='string'&&u.email.trim().toLowerCase()===adminEmail);
+   const account=matches.length===1?matches[0]:null;
+   const result=account?'admin-confirmed':'account-not-found-or-ambiguous';
+   if(account)account.role='admin';
+   d.adminOperations=[...audit,{operation,outcome:result,accountId:account?.id??null,at:new Date().toISOString()}];
+   return result;
+  });
+  console.log('Operação administrativa: '+outcome);
+ }
  process.env.JWT_SECRET=key;
  const app=require('../app');
  const port=Number(process.env.PORT)||8080;
