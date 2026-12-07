@@ -38,7 +38,9 @@ async function main(){
  if(!keyInfo.isFile()||(keyInfo.mode&0o077)!==0)throw Error('Permissões do segredo inválidas.');
  const key=(await fs.readFile(secret,'utf8')).trim();
  if(!/^[a-f0-9]{96}$/.test(key))throw Error('Segredo JWT inválido.');
- const store=createStore(createDiskStore(root),prefix);
+ const diskStore=createStore(createDiskStore(root),prefix);
+ for(const name of collections)await diskStore.read(name);
+ const store=await require('../config/jsonStore').configuredStore();
  for(const name of collections)await store.read(name);
  // Explicit operator-only request, recorded atomically in the users snapshot.
  // An absent account consumes the operation as well: no future automatic grant.
