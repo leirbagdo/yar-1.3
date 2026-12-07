@@ -8,6 +8,7 @@ const path = require('path');
 
 const env = require('./config/env');
 const routes = require('./routes');
+const pool = require('./config/db');
 const { errorHandler, notFoundHandler } = require('./middlewares/errorHandler');
 const { erroHttp } = require('./utils/erros');
 
@@ -35,6 +36,17 @@ app.use(express.json({ limit: '100kb' }));
 // Uploads públicos. Só tipos não executáveis são aceitos (sem HTML/SVG/JS) e o
 // `nosniff` global impede o navegador de "adivinhar" outro tipo.
 app.use('/uploads', express.static(path.join(__dirname, env.UPLOAD_DIR)));
+
+// Liveness and readiness are separate; never expose credentials or DB errors.
+app.get('/health', (req, res) => res.json({ status: 'ok' }));
+app.get('/ready', async (req, res) => {
+    try {
+        await pool.execute('SELECT 1');
+        return res.json({ status: 'ready', database: 'connected' });
+    } catch {
+        return res.status(503).json({ status: 'unavailable', database: 'unavailable' });
+    }
+});
 
 app.use('/', routes);
 
