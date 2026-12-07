@@ -80,7 +80,7 @@ function createStore(sdk, prefix = 'yara/v1') {
 let store;
 async function configuredStore() {
     if (!store) {
-        const sdk = await import('@vercel/blob');
+        const sdk = require('./diskStore').configuredDisk();
         const prefix = process.env.YARA_JSON_PREFIX;
         if (!prefix) throw unavailable('Prefixo do armazenamento não configurado.');
         store = createStore(sdk, prefix);
