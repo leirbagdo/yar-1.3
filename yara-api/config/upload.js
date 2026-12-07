@@ -7,15 +7,8 @@
  * e apaga o arquivo se não corresponderem ao tipo declarado.
  */
 const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
 const env = require('./env');
 const { erroHttp } = require('../utils/erros');
-
-const UPLOAD_PATH = path.join(__dirname, '..', env.UPLOAD_DIR);
-// Vercel Functions have no persistent writable project directory.
-const UPLOADS_PERSISTENTES = process.env.VERCEL !== '1';
-if (UPLOADS_PERSISTENTES && !fs.existsSync(UPLOAD_PATH)) fs.mkdirSync(UPLOAD_PATH, { recursive: true });
 
 // mimetype aceito -> função que confere os bytes iniciais do arquivo
 const ascii = (buf, ini, txt) => buf.subarray(ini, ini + txt.length).toString('latin1') === txt;
@@ -35,16 +28,7 @@ const ASSINATURAS = {
     'video/webm': (b) => b.subarray(0, 4).equals(Buffer.from([0x1A, 0x45, 0xDF, 0xA3])),
 };
 
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => cb(null, UPLOAD_PATH),
-    filename: (req, file, cb) => {
-        const safeName = file.originalname
-            .normalize('NFD').replace(/[̀-ͯ]/g, '')
-            .replace(/[^a-zA-Z0-9.\-_]/g, '_')
-            .slice(-80);
-        cb(null, `${Date.now()}-${safeName}`);
-    },
-});
+const storage = multer.memoryStorage();
 
 function fileFilter(req, file, cb) {
     if (ASSINATURAS[file.mimetype]) return cb(null, true);
@@ -54,26 +38,16 @@ function fileFilter(req, file, cb) {
 const upload = multer({
     storage,
     fileFilter,
-    limits: { fileSize: env.MAX_UPLOAD_SIZE_MB * 1024 * 1024, files: 1 },
+    limits: { fileSize: Math.min(4, env.MAX_UPLOAD_SIZE_MB) * 1024 * 1024, files: 1, fields: 16, fieldSize: 16000 },
 });
 
-/** Roda DEPOIS do multer. Apaga o arquivo e responde 400 se os bytes não conferem. */
 function validarAssinatura(req, res, next) {
     if (!req.file) return next();
-    let ok = false;
-    try {
-        const fd = fs.openSync(req.file.path, 'r');
-        const buf = Buffer.alloc(16);
-        const lidos = fs.readSync(fd, buf, 0, 16, 0);
-        fs.closeSync(fd);
-        ok = ASSINATURAS[req.file.mimetype](buf.subarray(0, lidos));
-    } catch { ok = false; }
-
-    if (!ok) {
-        fs.unlink(req.file.path, () => {});
+    const validate = ASSINATURAS[req.file.mimetype];
+    if (!validate || !validate(req.file.buffer.subarray(0, 16))) {
         return next(erroHttp(400, 'O conteúdo do arquivo não corresponde ao tipo informado.'));
     }
     return next();
 }
 
-module.exports = { upload, validarAssinatura, UPLOAD_PATH, UPLOADS_PERSISTENTES };
+module.exports = { upload, validarAssinatura };
