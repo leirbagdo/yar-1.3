@@ -1,34 +1,6 @@
-/**
- * models/usuarioRepository.js — acesso à tabela `usuarios` (somente MySQL).
- */
-const pool = require('../config/db');
-
-const usuarioRepository = {
-    async findByEmail(email) {
-        const [rows] = await pool.execute('SELECT * FROM usuarios WHERE email = ?', [email]);
-        return rows[0] || null;
-    },
-
-    /** @returns {Promise<boolean>} false se o e-mail já existe */
-    async create({ nome, email, senhaHash }) {
-        try {
-            await pool.execute(
-                'INSERT INTO usuarios (nome, email, senha_hash) VALUES (?, ?, ?)',
-                [nome, email, senhaHash]
-            );
-            return true;
-        } catch (err) {
-            // A UNIQUE KEY do banco é a garantia real contra duplicidade
-            // (um SELECT antes do INSERT teria condição de corrida).
-            if (err.code === 'ER_DUP_ENTRY') return false;
-            throw err;
-        }
-    },
-
-    async definirRole(email, role) {
-        const [r] = await pool.execute('UPDATE usuarios SET role = ? WHERE email = ?', [role, email]);
-        return r.affectedRows > 0;
-    },
+const {store,equal,append,now} = require('./jsonHelpers');
+module.exports = {
+ async findByEmail(email){return (await store.records('usuarios')).find(r=>equal(r.email,email))||null;},
+ async create({nome,email,senhaHash}){return store.mutate('usuarios',d=>{if(d.records.some(r=>equal(r.email,email)))return false;append(d,{nome,email,senha_hash:senhaHash,role:'user',created_at:now()});return true;});},
+ async definirRole(email,role){if(!['user','admin'].includes(role))throw new Error('Papel inválido');return store.mutate('usuarios',d=>{const r=d.records.find(r=>equal(r.email,email));if(!r)return false;r.role=role;return true;});}
 };
-
-module.exports = usuarioRepository;
