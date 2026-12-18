@@ -1,6 +1,6 @@
 /**
  * services/traducaoService.js
- * Traduz SOMENTE a partir do dicionário documentado (tabela `palavras`).
+ * Traduz SOMENTE a partir do dicionário documentado (coleções `palavras` e `frases`).
  * Se o termo não está cadastrado, diz isso — nunca inventa tradução.
  */
 const palavraRepository = require('../models/palavraRepository');
@@ -32,7 +32,7 @@ const traducaoService = {
         if (linhas.length === 0) {
             return {
                 original: texto.trim(), from, to, encontrado: false, traduzido: null, resultados: [],
-                mensagem: 'Esta palavra ainda não está cadastrada no dicionário do Yarã. '
+                mensagem: 'Esta palavra ou frase ainda não está cadastrada no dicionário do Yarã. '
                     + 'Você pode sugerir uma tradução na página de Contribuição.',
             };
         }

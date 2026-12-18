@@ -1,0 +1,53 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const os=require('node:os');
+const path=require('node:path');
+const {createStore}=require('../config/jsonStore');
+const {createDiskStore}=require('../config/diskStore');
+const {registrosFrases,importarFrasesEverton}=require('../scripts/importarFrasesEverton');
+const {normalizarFrase}=require('../models/fraseNormalizacao');
+
+test('frases são curtas, bidirecionais e têm duas páginas de referência',()=>{
+    const rows=registrosFrases();
+    assert.equal(rows.length,12);
+    assert.equal(rows.filter(r=>r.lingua_origem==='pt').length,6);
+    assert.ok(rows.every(r=>r.validacao==='pendente'&&r.fonte_pagina_pt&&r.fonte_pagina_guajajara&&r.fonte_blob));
+    assert.equal(normalizarFrase("  MA’A  WE KE YPUPÈ? "),"ma'a we ke ypupè");
+    assert.notEqual(normalizarFrase("pôr"),normalizarFrase("por"));
+});
+test('importação preserva frases anteriores e é idempotente',async t=>{
+    const root=await fs.mkdtemp(path.join(os.tmpdir(),'yara-frases-'));
+    t.after(()=>fs.rm(root,{recursive:true,force:true}));
+    const s=createStore(createDiskStore(root),'teste/frases');
+    const prior={id:9,termo:'frase antiga',traducao:'registro antigo',lingua_origem:'pt',lingua_destino:'guajajara'};
+    await s.initialize('frases',[prior]);
+    await s.initialize('palavras',[{id:1,termo:'palavra antiga'}]);
+    assert.deepEqual(await importarFrasesEverton(s),{novos:12,totalLote:12});
+    const before=(await s.read('frases')).data;
+    assert.deepEqual(before.records[0],prior);
+    assert.equal(before.records.length,13);
+    assert.equal(before.importacoesFrases[0].ids.length,12);
+    assert.deepEqual(await importarFrasesEverton(s),{novos:0,totalLote:12});
+    assert.deepEqual((await s.read('frases')).data,before);
+    assert.deepEqual((await s.read('palavras')).data.records,[{id:1,termo:'palavra antiga'}]);
+});
+test('tradutor consulta frases e palavras no armazenamento sem inventar combinações',async t=>{
+    const root=await fs.mkdtemp(path.join(os.tmpdir(),'yara-frases-tradutor-'));
+    t.after(()=>fs.rm(root,{recursive:true,force:true}));
+    process.env.YARA_DATA_DIR=root;process.env.YARA_JSON_PREFIX='teste/api';
+    const s=createStore(createDiskStore(root),'teste/api');
+    await s.initialize('frases',[]);
+    await s.initialize('palavras',[{id:1,termo:'exemplo',traducao:'antigo',lingua_origem:'pt',lingua_destino:'guajajara',validacao:'pendente'}]);
+    await importarFrasesEverton(s);
+    const tradutor=require('../services/traducaoService');
+    const pt=await tradutor.traduzir({texto:'  Como assim  ',from:'pt',to:'guajajara'});
+    assert.equal(pt.traduzido,'marawe?');
+    assert.ok(pt.resultados[0].fonte.includes('Guajajara p. 87'));
+    assert.equal(pt.resultados[0].validacao,'pendente');
+    const rev=await tradutor.traduzir({texto:"Ma'a we ke ypupè?",from:'guajajara',to:'pt'});
+    assert.equal(rev.traduzido,'E como era lá dentro?');
+    assert.equal((await tradutor.traduzir({texto:'exemplo',from:'pt',to:'guajajara'})).traduzido,'antigo');
+    assert.equal((await tradutor.traduzir({texto:'Como assim exemplo?',from:'pt',to:'guajajara'})).encontrado,false);
+});

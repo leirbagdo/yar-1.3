@@ -8,6 +8,7 @@ const {createStore}=require('../config/jsonStore');
 const {createDiskStore}=require('../config/diskStore');
 const {seeds}=require('./initJson');
 const {importarGlosasEverton}=require('./importarGlosasEverton');
+const {importarFrasesEverton}=require('./importarFrasesEverton');
 async function exists(p){try{await fs.lstat(p);return true;}catch(e){if(e.code==='ENOENT')return false;throw e;}}
 async function main(){
  const mount=process.env.RAILWAY_VOLUME_MOUNT_PATH;
@@ -43,6 +44,8 @@ async function main(){
  for(const name of collections)await store.read(name);
  const glosas=await importarGlosasEverton(store);
  console.log('Dicionário — lote Everton: '+glosas.novos+' novos registros; '+glosas.totalLote+' registros no lote.');
+ const frases=await importarFrasesEverton(store);
+ console.log('Frases — lote Everton: '+frases.novos+' novos registros; '+frases.totalLote+' registros no lote.');
  // Explicit operator-only request, recorded atomically in the users snapshot.
  // An absent account consumes the operation as well: no future automatic grant.
  const adminEmail=process.env.YARA_ADMIN_EMAIL?.trim().toLowerCase();
