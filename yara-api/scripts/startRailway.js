@@ -7,6 +7,7 @@ const {randomBytes}=require('node:crypto');
 const {createStore}=require('../config/jsonStore');
 const {createDiskStore}=require('../config/diskStore');
 const {seeds}=require('./initJson');
+const {importarGlosasEverton}=require('./importarGlosasEverton');
 async function exists(p){try{await fs.lstat(p);return true;}catch(e){if(e.code==='ENOENT')return false;throw e;}}
 async function main(){
  const mount=process.env.RAILWAY_VOLUME_MOUNT_PATH;
@@ -40,6 +41,8 @@ async function main(){
  if(!/^[a-f0-9]{96}$/.test(key))throw Error('Segredo JWT inválido.');
  const store=createStore(createDiskStore(root),prefix);
  for(const name of collections)await store.read(name);
+ const glosas=await importarGlosasEverton(store);
+ console.log('Dicionário — lote Everton: '+glosas.novos+' novos registros; '+glosas.totalLote+' registros no lote.');
  // Explicit operator-only request, recorded atomically in the users snapshot.
  // An absent account consumes the operation as well: no future automatic grant.
  const adminEmail=process.env.YARA_ADMIN_EMAIL?.trim().toLowerCase();
