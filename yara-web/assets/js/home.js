@@ -57,11 +57,15 @@ function renderRegion(regionEl) {
     const data = regionData[region];
     if (!data) return;
 
-    document.querySelectorAll('.region-path').forEach((p) => p.classList.remove('active'));
-    regionEl.classList.add('active');
+    document.querySelectorAll('#mapContainer .region-path').forEach((path) => {
+        const selected = path === regionEl;
+        path.classList.toggle('active', selected);
+        path.setAttribute('aria-pressed', String(selected));
+    });
 
-    document.getElementById('defaultMsg').style.display = 'none';
-    document.getElementById('regionContent').style.display = 'block';
+    // .u-hidden usa display:none !important; alterar o display inline não basta.
+    document.getElementById('defaultMsg').classList.add('u-hidden');
+    document.getElementById('regionContent').classList.remove('u-hidden');
 
     document.getElementById('regionTitle').innerText = data.title;
     document.getElementById('regionDesc').innerText = data.desc;
@@ -86,16 +90,37 @@ function renderRegion(regionEl) {
 function initHomePage() {
     injectMap('mapContainer');
 
-    checkUser((usuario) => {
-        const welcomeTitle = document.getElementById('welcomeTitle');
-        if (welcomeTitle) welcomeTitle.innerText = `Olá, ${usuario.nome}! Bem-vindo ao Yarã.`;
-    });
-
-    document.querySelectorAll('.region-path').forEach((path) => {
-        path.addEventListener('click', function () {
-            renderRegion(this);
+    const paths = document.querySelectorAll('#mapContainer .region-path');
+    paths.forEach((path) => {
+        const data = regionData[path.getAttribute('data-region')];
+        if (!data) return;
+        path.setAttribute('role', 'button');
+        path.setAttribute('tabindex', '0');
+        path.setAttribute('aria-label', data.title);
+        path.setAttribute('aria-pressed', 'false');
+        path.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                renderRegion(path);
+            }
         });
     });
+
+    // O gerador já dispara este evento ao clicar em uma região.
+    document.addEventListener('regionSelected', (event) => {
+        const path = Array.from(paths).find(
+            (item) => item.getAttribute('data-region') === event.detail?.regionId
+        );
+        if (path) renderRegion(path);
+    });
+
+    // A navegação pelo mapa não depende da autenticação.
+    if (typeof checkUser === 'function') {
+        checkUser((usuario) => {
+            const welcomeTitle = document.getElementById('welcomeTitle');
+            if (welcomeTitle) welcomeTitle.innerText = `Olá, ${usuario.nome}! Bem-vindo ao Yarã.`;
+        });
+    }
 }
 
 document.addEventListener('DOMContentLoaded', initHomePage);
